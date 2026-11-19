@@ -320,6 +320,370 @@ export class CoverflexAPI {
     return this.client.get<Document>(`/employee/documents/${documentId}`);
   }
 
+  // Profile endpoints
+  async getProfileAddress(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/profile/address');
+  }
+
+  async getProfileFiscal(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/profile/fiscal');
+  }
+
+  async getProfileFiscalProfile(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/profile/fiscal/profile');
+  }
+
+  async getProfilePhone(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/profile/phone');
+  }
+
+  async getProfileEmail(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/profile/email');
+  }
+
+  async getCompensationHistory(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/compensation/history');
+  }
+
+  // Extended card endpoints
+  async getCardLimits(cardId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/cards/${cardId}/limits`);
+  }
+
+  async getCardsExternal(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/cards/external');
+  }
+
+  async getCardExternal(cardId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/cards/external/${cardId}`);
+  }
+
+  // Extended pocket endpoints
+  async getPocketBalance(pocketId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/pockets/${pocketId}/balance`);
+  }
+
+  async getPocketHistory(pocketId: string): Promise<unknown[]> {
+    return this.client.get<unknown[]>(`/employee/pockets/${pocketId}/history`);
+  }
+
+  // Extended transaction endpoints
+  async getMovement(movementId: string): Promise<Movement> {
+    return this.client.get<Movement>(`/employee/movements/${movementId}`);
+  }
+
+  async getOperationV2(operationId: string): Promise<Operation> {
+    return this.client.get<Operation>(`/employee/v2/operations/${operationId}`);
+  }
+
+  // Benefits v2 endpoints
+  async getBenefitsV2(): Promise<Benefit[]> {
+    return this.client.get<Benefit[]>('/employee/v2/benefits');
+  }
+
+  async getBenefitsCatalog(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/v2/benefits/catalog');
+  }
+
+  async getBenefitV2(benefitId: string): Promise<Benefit> {
+    return this.client.get<Benefit>(`/employee/v2/benefits/${benefitId}`);
+  }
+
+  async getBenefitsAvailable(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/benefits/available');
+  }
+
+  // Extended flex plafond endpoints
+  async getFlexPlafondPeriod(periodId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/flexible-plafond/periods/${periodId}`);
+  }
+
+  async getFlexPlafondRollover(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/flexible-plafond/rollover');
+  }
+
+  async getFlexPlafondConfig(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/flexible-plafond/config');
+  }
+
+  // Comprehensive meal endpoints
+  async getMeal(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/meal');
+  }
+
+  async getMealConfig(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/meal/config');
+  }
+
+  async getMealCredits(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/meal/credits');
+  }
+
+  async getMealBalance(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/meal/balance');
+  }
+
+  async getMealCharges(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/meal/charges');
+  }
+
+  async getMealLoyaltyCards(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/meal/loyalty-cards');
+  }
+
+  async getMealLoyaltyCard(cardId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/meal/loyalty-cards/${cardId}`);
+  }
+
+  // Budget endpoints
+  async getBudgets(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/budgets');
+  }
+
+  async getBudget(budgetId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/budgets/${budgetId}`);
+  }
+
+  async getBudgetsApplications(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/budgets/applications');
+  }
+
+  async getBudgetsApplication(applicationId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/budgets/applications/${applicationId}`);
+  }
+
+  async getBudgetsExpenses(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/budgets/expenses');
+  }
+
+  async getBudgetsExpense(expenseId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/budgets/expenses/${expenseId}`);
+  }
+
+  // Extended reimbursement endpoints
+  async getReimbursementCategories(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/reimbursements/categories');
+  }
+
+  // Extended order endpoints
+  async getOrdersRecurring(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/orders/recurring');
+  }
+
+  async getOrderRecurring(orderId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/orders/recurring/${orderId}`);
+  }
+
+  // Extended voucher endpoints
+  async getVouchersNursery(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/vouchers/nursery');
+  }
+
+  async getVoucherNursery(voucherId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/vouchers/nursery/${voucherId}`);
+  }
+
+  async getVouchersEducation(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/vouchers/education');
+  }
+
+  async getVoucherEducation(voucherId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/vouchers/education/${voucherId}`);
+  }
+
+  async getVouchersBolt(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/vouchers/bolt');
+  }
+
+  async getVoucherBolt(voucherId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/vouchers/bolt/${voucherId}`);
+  }
+
+  // Comprehensive insurance endpoints
+  async getInsurancePolicyCoverage(policyId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/insurance/policies/${policyId}/coverage`);
+  }
+
+  async getInsurancePolicyClaims(policyId: string): Promise<unknown[]> {
+    return this.client.get<unknown[]>(`/employee/insurance/policies/${policyId}/claims`);
+  }
+
+  async getInsurancePolicyClaim(policyId: string, claimId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/insurance/policies/${policyId}/claims/${claimId}`);
+  }
+
+  async getInsurancePolicyDocuments(policyId: string): Promise<unknown[]> {
+    return this.client.get<unknown[]>(`/employee/insurance/policies/${policyId}/documents`);
+  }
+
+  async getInsuranceHealth(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/insurance/health');
+  }
+
+  async getInsuranceHealthPolicy(policyId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/insurance/health/${policyId}`);
+  }
+
+  async getInsuranceHealthProviders(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/insurance/health/providers');
+  }
+
+  async getInsuranceHealthCoverage(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/insurance/health/coverage');
+  }
+
+  async getInsuranceHealthClaims(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/insurance/health/claims');
+  }
+
+  async getInsuranceHealthClaim(claimId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/insurance/health/claims/${claimId}`);
+  }
+
+  async getInsuranceHealthNetwork(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/insurance/health/network');
+  }
+
+  async getInsuranceHealthDependants(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/insurance/health/dependants');
+  }
+
+  async getInsuranceHealthBenefits(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/insurance/health/benefits');
+  }
+
+  async getInsuranceDental(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/insurance/dental');
+  }
+
+  async getInsuranceLife(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/insurance/life');
+  }
+
+  async getInsuranceAccident(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/insurance/accident');
+  }
+
+  // Extended savings endpoints
+  async getSavingsAccountTransactions(accountId: string): Promise<unknown[]> {
+    return this.client.get<unknown[]>(`/employee/savings/${accountId}/transactions`);
+  }
+
+  async getSavingsAccountPerformance(accountId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/savings/${accountId}/performance`);
+  }
+
+  async getSavingsFunds(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/savings/funds');
+  }
+
+  async getSavingsFund(fundId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/savings/funds/${fundId}`);
+  }
+
+  // Extended pension endpoints
+  async getPensionAccountContributions(accountId: string): Promise<unknown[]> {
+    return this.client.get<unknown[]>(`/employee/pension/${accountId}/contributions`);
+  }
+
+  async getPensionAccountPerformance(accountId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/pension/${accountId}/performance`);
+  }
+
+  async getPensionFunds(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/pension/funds');
+  }
+
+  async getPensionFund(fundId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/pension/funds/${fundId}`);
+  }
+
+  // Extended flexpay endpoints
+  async getFlexPay(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/flexpay');
+  }
+
+  async getFlexPayEligibility(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/flexpay/eligibility');
+  }
+
+  async getFlexPayHistory(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/flexpay/history');
+  }
+
+  async getFlexPayConfig(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/flexpay/config');
+  }
+
+  // Extended marketplace endpoints
+  async getMarketplaceProducts(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/marketplace/products');
+  }
+
+  async getMarketplaceProduct(productId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/marketplace/products/${productId}`);
+  }
+
+  async getMarketplaceAppleStore(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/marketplace/apple-store');
+  }
+
+  async getMarketplaceAppleStoreProducts(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/marketplace/apple-store/products');
+  }
+
+  // Extended discount endpoints
+  async getDiscountCategories(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/discounts/categories');
+  }
+
+  async getDiscountPromoCodes(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/discounts/promo-codes');
+  }
+
+  async getDiscountPromoCode(codeId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/discounts/promo-codes/${codeId}`);
+  }
+
+  // Extended notification endpoints
+  async getNotificationPreferences(): Promise<unknown> {
+    return this.client.get<unknown>('/employee/notifications/preferences');
+  }
+
+  async getNotificationsUnread(): Promise<Notification[]> {
+    return this.client.get<Notification[]>('/employee/notifications/unread');
+  }
+
+  // Extended document endpoints
+  async getDocumentsPayslips(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/documents/payslips');
+  }
+
+  async getDocumentPayslip(payslipId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/documents/payslips/${payslipId}`);
+  }
+
+  async getDocumentsTax(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/documents/tax');
+  }
+
+  async getDocumentTax(taxId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/documents/tax/${taxId}`);
+  }
+
+  async getDocumentsContracts(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/documents/contracts');
+  }
+
+  // Spotlight endpoints
+  async getSpotlights(): Promise<unknown[]> {
+    return this.client.get<unknown[]>('/employee/spotlights');
+  }
+
+  async getSpotlight(spotlightId: string): Promise<unknown> {
+    return this.client.get<unknown>(`/employee/spotlights/${spotlightId}`);
+  }
+
   async genericGet<T>(path: string): Promise<T> {
     if (!path.startsWith('/employee/')) {
       throw new Error('Path must start with /employee/');

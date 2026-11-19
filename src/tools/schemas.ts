@@ -120,6 +120,115 @@ export const GetDocumentSchema = z.object({
   document_id: z.string().describe('The document ID'),
 });
 
+export const GetCardLimitsSchema = z.object({
+  card_id: z.string().describe('The card ID'),
+});
+
+export const GetCardExternalSchema = z.object({
+  card_id: z.string().describe('The external card ID'),
+});
+
+export const GetPocketHistorySchema = z.object({
+  pocket_id: z.string().describe('The pocket ID'),
+});
+
+export const GetMovementSchema = z.object({
+  movement_id: z.string().describe('The movement ID'),
+});
+
+export const GetOperationV2Schema = z.object({
+  operation_id: z.string().describe('The operation ID'),
+});
+
+export const GetBenefitV2Schema = z.object({
+  benefit_id: z.string().describe('The benefit ID'),
+});
+
+export const GetFlexPlafondPeriodSchema = z.object({
+  period_id: z.string().describe('The period ID'),
+});
+
+export const GetMealLoyaltyCardSchema = z.object({
+  card_id: z.string().describe('The loyalty card ID'),
+});
+
+export const GetBudgetSchema = z.object({
+  budget_id: z.string().describe('The budget ID'),
+});
+
+export const GetBudgetsApplicationSchema = z.object({
+  application_id: z.string().describe('The application ID'),
+});
+
+export const GetBudgetsExpenseSchema = z.object({
+  expense_id: z.string().describe('The expense ID'),
+});
+
+export const GetOrderRecurringSchema = z.object({
+  order_id: z.string().describe('The recurring order ID'),
+});
+
+export const GetVoucherNurserySchema = z.object({
+  voucher_id: z.string().describe('The nursery voucher ID'),
+});
+
+export const GetVoucherEducationSchema = z.object({
+  voucher_id: z.string().describe('The education voucher ID'),
+});
+
+export const GetVoucherBoltSchema = z.object({
+  voucher_id: z.string().describe('The Bolt voucher ID'),
+});
+
+export const GetInsurancePolicyClaimSchema = z.object({
+  policy_id: z.string().describe('The policy ID'),
+  claim_id: z.string().describe('The claim ID'),
+});
+
+export const GetInsuranceHealthPolicySchema = z.object({
+  policy_id: z.string().describe('The health policy ID'),
+});
+
+export const GetInsuranceHealthClaimSchema = z.object({
+  claim_id: z.string().describe('The health claim ID'),
+});
+
+export const GetSavingsAccountTransactionsSchema = z.object({
+  account_id: z.string().describe('The savings account ID'),
+});
+
+export const GetSavingsFundSchema = z.object({
+  fund_id: z.string().describe('The savings fund ID'),
+});
+
+export const GetPensionAccountContributionsSchema = z.object({
+  account_id: z.string().describe('The pension account ID'),
+});
+
+export const GetPensionFundSchema = z.object({
+  fund_id: z.string().describe('The pension fund ID'),
+});
+
+export const GetMarketplaceProductSchema = z.object({
+  product_id: z.string().describe('The marketplace product ID'),
+});
+
+export const GetDiscountPromoCodeSchema = z.object({
+  code_id: z.string().describe('The promo code ID'),
+});
+
+export const GetDocumentPayslipSchema = z.object({
+  payslip_id: z.string().describe('The payslip ID'),
+});
+
+export const GetDocumentTaxSchema = z.object({
+  tax_id: z.string().describe('The tax document ID'),
+});
+
+export const GetSpotlightSchema = z.object({
+  spotlight_id: z.string().describe('The spotlight ID'),
+});
+
 export const GenericGetSchema = z.object({
   path: z
     .string()

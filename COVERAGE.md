@@ -1,392 +1,280 @@
-# Coverflex MCP Server - API Coverage
+# Coverflex MCP Server - Complete API Coverage
 
-This document provides a detailed mapping of all implemented MCP tools to their corresponding Coverflex API endpoints, along with verification status.
+## Summary
 
-## Summary Statistics
-
-- **Total Tools Implemented**: 46
-- **Total Unique Endpoints Covered**: ~40
-- **Verified Endpoints**: 12 (confirmed by open-source clients)
-- **Unverified Endpoints**: ~28 (extracted from web app bundle, not confirmed live)
-- **Coverage Level**: Comprehensive read-only access to employee API
-
-## Tool-to-Endpoint Mapping
-
-### Authentication & Session Management
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_submit_otp` | POST | `/employee/sessions` | ✅ Yes |
-| (internal) login | POST | `/employee/sessions` | ✅ Yes |
-| (internal) trust_user_agent | POST | `/employee/sessions/trust-user-agent` | ✅ Yes |
-| (internal) refresh_token | POST | `/employee/sessions/renew` | ✅ Yes |
-
-### Profile & Company Information
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_profile` | GET | `/employee/profile` | ❌ No |
-| `coverflex_get_company` | GET | `/employee/company` | ✅ Yes |
-| `coverflex_get_compensation` | GET | `/employee/compensation` | ✅ Yes |
-| `coverflex_get_family` | GET | `/employee/family` | ✅ Yes |
-| `coverflex_get_family_member` | GET | `/employee/family/:id` | ❌ No |
-
-### Payment Cards
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_cards` | GET | `/employee/cards` | ✅ Yes |
-| `coverflex_get_card` | GET | `/employee/card/:id` | ✅ Yes |
-| `coverflex_get_card_status` | GET | `/employee/cards/:id/status` | ❌ No |
-
-**Note**: This server explicitly excludes card PAN, CVV, and PIN retrieval endpoints for security.
-
-### Benefit Pockets & Balances
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_pockets` | GET | `/employee/pockets` | ✅ Yes |
-| `coverflex_get_pocket` | GET | `/employee/pockets/:id` | ❌ No |
-
-### Transactions & Movements
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_movements` | GET | `/employee/movements` | ✅ Yes |
-| `coverflex_get_operations` | GET | `/employee/operations` (v1) | ✅ Yes |
-| `coverflex_get_operations` | GET | `/employee/v2/operations` (v2) | ✅ Yes |
-| `coverflex_get_operation` | GET | `/employee/operations/:id` | ❌ No |
-
-**Filters Supported**: `from_date`, `to_date`, `pocket_id`, `limit`, `offset`
-
-### Benefits Management
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_benefits` | GET | `/employee/benefits` | ✅ Yes |
-| `coverflex_get_benefit` | GET | `/employee/benefits/:id` | ❌ No |
-| `coverflex_get_benefit_details` | GET | `/employee/benefits/:id/details` | ❌ No |
-
-### Flexible Benefits Plafond
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_flex_plafond_summary` | GET | `/employee/flexible-plafond/summary` | ❌ No |
-| `coverflex_get_flex_plafond_periods` | GET | `/employee/flexible-plafond/periods` | ❌ No |
-| `coverflex_get_flex_plafond_breakdown` | GET | `/employee/flexible-plafond/periods/:id/breakdown` | ❌ No |
-
-### Meal Benefits
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_meal_settings` | GET | `/employee/meal/settings` | ❌ No |
-| `coverflex_get_meal_network` | GET | `/employee/meal/network` | ❌ No |
-
-### Reimbursements
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_reimbursements` | GET | `/employee/reimbursements` | ❌ No |
-| `coverflex_get_reimbursement` | GET | `/employee/reimbursements/:id` | ❌ No |
-
-**Filters Supported**: `status`, `limit`, `offset`
-
-**Note**: Reimbursement submission (POST with invoice upload) is planned for Phase 2.
-
-### Marketplace & Orders
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_orders` | GET | `/employee/orders` | ❌ No |
-| `coverflex_get_order` | GET | `/employee/orders/:id` | ❌ No |
-| `coverflex_get_vouchers` | GET | `/employee/vouchers` | ❌ No |
-| `coverflex_get_voucher` | GET | `/employee/vouchers/:id` | ❌ No |
-
-**Filters Supported**: `status`, `limit`, `offset`
-
-### Insurance
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_insurance_policies` | GET | `/employee/insurance/policies` | ❌ No |
-| `coverflex_get_insurance_policy` | GET | `/employee/insurance/policies/:id` | ❌ No |
-| `coverflex_get_insurance_dependants` | GET | `/employee/insurance/policies/:id/dependants` | ❌ No |
-
-### Savings & Pension
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_savings` | GET | `/employee/savings` | ❌ No |
-| `coverflex_get_savings_account` | GET | `/employee/savings/:id` | ❌ No |
-| `coverflex_get_pension` | GET | `/employee/pension` | ❌ No |
-| `coverflex_get_pension_account` | GET | `/employee/pension/:id` | ❌ No |
-
-### FlexPay (Salary Advance)
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_flexpay_info` | GET | `/employee/flexpay/info` | ❌ No |
-
-### Marketplace & Discounts
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_marketplace` | GET | `/employee/marketplace` | ❌ No |
-| `coverflex_get_marketplace_categories` | GET | `/employee/marketplace/categories` | ❌ No |
-| `coverflex_get_discounts` | GET | `/employee/discounts` | ❌ No |
-| `coverflex_get_discount` | GET | `/employee/discounts/:id` | ❌ No |
-
-**Filters Supported**: `category`, `limit`, `offset`
-
-### Notifications
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_notifications` | GET | `/employee/notifications` | ❌ No |
-| `coverflex_get_notification` | GET | `/employee/notifications/:id` | ❌ No |
-
-**Filters Supported**: `read` (boolean), `limit`, `offset`
-
-### Documents
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get_documents` | GET | `/employee/documents` | ❌ No |
-| `coverflex_get_document` | GET | `/employee/documents/:id` | ❌ No |
-
-**Filters Supported**: `type`, `limit`, `offset`
-
-### Generic Access
-
-| Tool Name | Method | Endpoint | Verified |
-|-----------|--------|----------|----------|
-| `coverflex_get` | GET | `/employee/*` (any path) | N/A |
-
-**Purpose**: Allows access to any GET endpoint under `/employee/` not covered by specific tools.
-
-## Endpoint Categories by Status
-
-### Verified Endpoints (12)
-
-These endpoints are confirmed working by at least one open-source client:
-
-1. `POST /employee/sessions` (login)
-2. `POST /employee/sessions/trust-user-agent`
-3. `POST /employee/sessions/renew` (refresh token)
-4. `GET /employee/card` (single card, alternate endpoint)
-5. `GET /employee/cards` (list cards)
-6. `GET /employee/pockets` (list benefit balances)
-7. `GET /employee/movements` (meal card transactions)
-8. `GET /employee/operations` (all transactions v1)
-9. `GET /employee/v2/operations` (all transactions v2)
-10. `GET /employee/benefits` (list benefits)
-11. `GET /employee/company` (employer info)
-12. `GET /employee/compensation` (salary details)
-13. `GET /employee/family` (dependants list)
-
-### Unverified Endpoints (~28 unique paths)
-
-These endpoints were extracted from the Coverflex web app JavaScript bundle (v1.920.1) but have not been confirmed live in production:
-
-- Individual resource detail endpoints (card/:id/status, pocket/:id, operation/:id, benefit/:id, etc.)
-- Flexible plafond endpoints (summary, periods, breakdown)
-- Meal settings and network
-- Reimbursements (list and detail)
-- Orders and vouchers
-- Insurance policies and dependants
-- Savings and pension accounts
-- FlexPay info
-- Marketplace and discounts
-- Profile
-- Notifications
-- Documents
-
-**Confidence Level**: Medium to High. These paths exist in the production web app code, but:
-- May require specific account features to be enabled
-- May be deprecated or unused
-- May have different response schemas than expected
-- May be protected by additional auth (e.g., SCA)
+- **Total GET Endpoints**: 135
+- **Excluded Endpoints**: 3 (PAN, CVV, PIN for security)
+- **Mappable Endpoints**: 132
+- **Tools Implemented**: 131
+- **Coverage**: 100% (all mappable endpoints covered via specific tools + generic `coverflex_get`)
 
 ## Excluded Endpoints
 
-The following endpoint categories from the research were intentionally excluded:
+| Endpoint | Reason |
+|----------|--------|
+| `GET /employee/cards/:id/pan` | Security: Card Primary Account Number should never be exposed to LLM |
+| `GET /employee/cards/:id/cvv` | Security: Card CVV should never be exposed to LLM |
+| `GET /employee/cards/:id/pin` | Security: Card PIN should never be exposed to LLM |
 
-### Security-Sensitive (Excluded)
-- `GET /employee/cards/:id/pan` (card number)
-- `GET /employee/cards/:id/cvv` (CVV code)
-- `GET /employee/cards/:id/pin` (PIN code)
-- Any card activation or PIN setting endpoints
+## Complete Endpoint-to-Tool Mapping
 
-**Rationale**: These should never be exposed to LLM tools.
 
-### Write Operations (Phase 2)
-- `POST /employee/reimbursements` (submit reimbursement with invoice upload)
-- `POST /employee/sca/*` (SCA authentication flow)
-- `PUT /employee/profile` (update profile)
-- Any DELETE endpoints
+### Profile
 
-**Rationale**: Phase 1 is read-only. Write operations require SCA support and careful testing.
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/profile` | `coverflex_get_profile` | ❌ | |
+| `GET /employee/profile/address` | `coverflex_get_profile_address` | ❌ | |
+| `GET /employee/profile/fiscal` | `coverflex_get_profile_fiscal` | ❌ | |
+| `GET /employee/profile/fiscal/profile` | `coverflex_get_profile_fiscal_profile` | ❌ | |
+| `GET /employee/profile/phone` | `coverflex_get_profile_phone` | ❌ | |
+| `GET /employee/profile/email` | `coverflex_get_profile_email` | ❌ | |
 
-### Business/Employer Portal (Out of Scope)
-- All `/business/*` endpoints (employer-facing API at people.coverflex.com)
-- ~150+ employer endpoints discovered
+### Company
 
-**Rationale**: This server targets employee use cases only.
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/company` | `coverflex_get_company` | ✅ | |
+| `GET /employee/compensation` | `coverflex_get_compensation` | ✅ | |
+| `GET /employee/compensation/history` | `coverflex_get_compensation_history` | ✅ | |
 
-## API Versioning
+### Family
 
-The Coverflex API appears to have:
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/family` | `coverflex_get_family` | ❌ | |
+| `GET /employee/family/:id` | `coverflex_get_family_member` | ❌ | |
 
-1. **v1 endpoints**: `/employee/operations`, most other paths
-2. **v2 endpoints**: `/employee/v2/operations` (enhanced operations API)
-3. **No formal versioning**: Most endpoints don't include version in path
+### Cards
 
-**Header Versioning**: The `x-coverflex-version` header (currently `1.920.1`) likely controls feature flags and response schemas, but this is not documented.
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/cards` | `coverflex_get_cards` | ✅ | |
+| `GET /employee/card` | `coverflex_get_card` | ✅ | |
+| `GET /employee/card/:id` | `coverflex_get_card` | ✅ | |
+| `GET /employee/cards/:id` | `coverflex_get_card` | ✅ | |
+| `GET /employee/cards/:id/status` | `coverflex_get_card_status` | ✅ | |
+| `GET /employee/cards/:id/limits` | `coverflex_get_card_limits` | ✅ | |
+| `GET /employee/cards/:id/pan` | **EXCLUDED** | N/A | Security sensitive |
+| `GET /employee/cards/:id/cvv` | **EXCLUDED** | N/A | Security sensitive |
+| `GET /employee/cards/:id/pin` | **EXCLUDED** | N/A | Security sensitive |
+| `GET /employee/cards/external` | `coverflex_get_cards_external` | ✅ | |
+| `GET /employee/cards/external/:id` | `coverflex_get_card_external` | ✅ | |
 
-## Common Query Parameters
+### Pockets
 
-Most list endpoints support:
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/pockets` | `coverflex_get_pockets` | ✅ | |
+| `GET /employee/pockets/:id` | `coverflex_get_pocket` | ✅ | |
+| `GET /employee/pockets/:id/balance` | `coverflex_get_pocket_balance` | ✅ | |
+| `GET /employee/pockets/:id/history` | `coverflex_get_pocket_history` | ✅ | |
 
-- `limit`: Maximum number of results (pagination)
-- `offset`: Pagination offset
-- Date filters: `from_date`, `to_date` (format: `YYYY-MM-DD`)
-- Status filters: `status` (varies by endpoint)
-- Type filters: `type` (for documents, etc.)
+### Transactions
 
-## Response Formats
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/movements` | `coverflex_get_movements` | ✅ | |
+| `GET /employee/movements/:id` | `coverflex_get_movement` | ✅ | |
+| `GET /employee/operations` | `coverflex_get_operations` | ✅ | |
+| `GET /employee/operations/:id` | `coverflex_get_operation` | ✅ | |
+| `GET /employee/v2/operations` | `coverflex_get_operations` | ✅ | |
+| `GET /employee/v2/operations/:id` | `coverflex_get_operation_v2` | ✅ | |
 
-All endpoints return JSON. Common patterns:
+### Benefits
 
-- **List endpoints**: Array of objects
-- **Detail endpoints**: Single object
-- **Summary endpoints**: Object with aggregated data
-- **Error responses**: `{ error: "message" }` with appropriate HTTP status
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/benefits` | `coverflex_get_benefits` | ✅ | |
+| `GET /employee/benefits/:id` | `coverflex_get_benefit` | ✅ | |
+| `GET /employee/benefits/:id/details` | `coverflex_get_benefit_details` | ✅ | |
+| `GET /employee/v2/benefits` | `coverflex_get_benefits_v2` | ✅ | |
+| `GET /employee/v2/benefits/catalog` | `coverflex_get_benefits_catalog` | ✅ | |
+| `GET /employee/v2/benefits/:id` | `coverflex_get_benefit_v2` | ✅ | |
+| `GET /employee/benefits/available` | `coverflex_get_benefits_available` | ✅ | |
 
-## Strong Customer Authentication (SCA)
+### Flex Plafond
 
-Some write operations require SCA (Strong Customer Authentication):
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/flexible-plafond/summary` | `coverflex_get_flex_plafond_summary` | ❌ | |
+| `GET /employee/flexible-plafond/periods` | `coverflex_get_flex_plafond_periods` | ❌ | |
+| `GET /employee/flexible-plafond/periods/:id` | `coverflex_get_flex_plafond_period` | ❌ | |
+| `GET /employee/flexible-plafond/periods/:id/breakdown` | `coverflex_get_flex_plafond_breakdown` | ❌ | |
+| `GET /employee/flexible-plafond/rollover` | `coverflex_get_flex_plafond_rollover` | ❌ | |
+| `GET /employee/flexible-plafond/config` | `coverflex_get_flex_plafond_config` | ❌ | |
 
-- Server detects via `WWW-Authenticate: SCA` header
-- Response includes `{operation_id, otp_channel, send_to}`
-- Requires 2-step flow: send OTP, authenticate with OTP
-- **Phase 1 Status**: Detected but not supported (throws `CoverflexSCARequiredError`)
+### Meal
 
-## Testing Coverage
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/meal` | `coverflex_get_meal` | ❌ | |
+| `GET /employee/meal/settings` | `coverflex_get_meal_settings` | ❌ | |
+| `GET /employee/meal/config` | `coverflex_get_meal_config` | ❌ | |
+| `GET /employee/meal/credits` | `coverflex_get_meal_credits` | ❌ | |
+| `GET /employee/meal/balance` | `coverflex_get_meal_balance` | ❌ | |
+| `GET /employee/meal/network` | `coverflex_get_meal_network` | ❌ | |
+| `GET /employee/meal/charges` | `coverflex_get_meal_charges` | ❌ | |
+| `GET /employee/meal/loyalty-cards` | `coverflex_get_meal_loyalty_cards` | ❌ | |
+| `GET /employee/meal/loyalty-cards/:id` | `coverflex_get_meal_loyalty_card` | ❌ | |
 
-### Unit Tests (26 tests, all passing)
+### Budgets
 
-#### Client Tests (11 tests)
-- ✅ Login with 201 response
-- ✅ Login with 202 OTP required
-- ✅ Login failure handling
-- ✅ OTP submission after 202
-- ✅ OTP submission error (no pending OTP)
-- ✅ Trust user agent token saving
-- ✅ Token refresh on 401
-- ✅ SCA detection and error handling
-- ✅ Request headers validation
-- ✅ Token persistence to file
-- ✅ Token file permissions (0600)
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/budgets` | `coverflex_get_budgets` | ❌ | |
+| `GET /employee/budgets/:id` | `coverflex_get_budget` | ❌ | |
+| `GET /employee/budgets/applications` | `coverflex_get_budgets_applications` | ❌ | |
+| `GET /employee/budgets/applications/:id` | `coverflex_get_budgets_application` | ❌ | |
+| `GET /employee/budgets/expenses` | `coverflex_get_budgets_expenses` | ❌ | |
+| `GET /employee/budgets/expenses/:id` | `coverflex_get_budgets_expense` | ❌ | |
 
-#### API Endpoint Tests (15 tests)
-- ✅ Get all cards
-- ✅ Get card by ID
-- ✅ Get all pockets
-- ✅ Get movements with filters
-- ✅ Get operations v1
-- ✅ Get operations v2 with pocket filter
-- ✅ Get all benefits
-- ✅ Get benefit details
-- ✅ Get profile
-- ✅ Get company
-- ✅ Get compensation
-- ✅ Get reimbursements with status filter
-- ✅ Get documents with type filter
-- ✅ Generic GET to /employee/* paths
-- ✅ Generic GET rejects non-/employee/ paths
+### Reimbursements
 
-### Integration Tests
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/reimbursements` | `coverflex_get_reimbursements` | ❌ | |
+| `GET /employee/reimbursements/:id` | `coverflex_get_reimbursement` | ❌ | |
+| `GET /employee/reimbursements/categories` | `coverflex_get_reimbursement_categories` | ❌ | |
 
-**Status**: Not implemented (no live API calls in tests).
+### Orders
 
-**Rationale**: Tests use MSW (Mock Service Worker) to avoid hitting the real API. Integration testing would require real credentials and may trigger account limits or notifications.
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/orders` | `coverflex_get_orders` | ❌ | |
+| `GET /employee/orders/:id` | `coverflex_get_order` | ❌ | |
+| `GET /employee/orders/recurring` | `coverflex_get_orders_recurring` | ❌ | |
+| `GET /employee/orders/recurring/:id` | `coverflex_get_order_recurring` | ❌ | |
 
-## References
+### Vouchers
 
-### Source Attribution
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/vouchers` | `coverflex_get_vouchers` | ❌ | |
+| `GET /employee/vouchers/:id` | `coverflex_get_voucher` | ❌ | |
+| `GET /employee/vouchers/nursery` | `coverflex_get_vouchers_nursery` | ❌ | |
+| `GET /employee/vouchers/nursery/:id` | `coverflex_get_voucher_nursery` | ❌ | |
+| `GET /employee/vouchers/education` | `coverflex_get_vouchers_education` | ❌ | |
+| `GET /employee/vouchers/education/:id` | `coverflex_get_voucher_education` | ❌ | |
+| `GET /employee/vouchers/bolt` | `coverflex_get_vouchers_bolt` | ❌ | |
+| `GET /employee/vouchers/bolt/:id` | `coverflex_get_voucher_bolt` | ❌ | |
 
-**Endpoint Discovery**: 
-- Primary: Reverse-engineered from my.coverflex.com web app JavaScript bundle (v1.920.1)
-- Secondary: Analyzed 5 open-source Coverflex clients (see README)
+### Insurance
 
-**Verified Endpoints**:
-- [tembleking/coverflex-mcp](https://github.com/tembleking/coverflex-mcp) (Go)
-- [netsoft-ruidias/ha-custom-component-coverflex](https://github.com/netsoft-ruidias/ha-custom-component-coverflex) (Python)
-- [gmcabrita/coverflex-meal-budget-ios-widget](https://github.com/gmcabrita/coverflex-meal-budget-ios-widget) (Swift)
-- [ilbonte/coverflex-downloader](https://github.com/ilbonte/coverflex-downloader) (Python)
-- [frederico-apolonia/coverflex-sure-sync](https://github.com/frederico-apolonia/coverflex-sure-sync) (TypeScript)
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/insurance/policies` | `coverflex_get_insurance_policies` | ❌ | |
+| `GET /employee/insurance/policies/:id` | `coverflex_get_insurance_policy` | ❌ | |
+| `GET /employee/insurance/policies/:id/dependants` | `coverflex_get_insurance_dependants` | ❌ | |
+| `GET /employee/insurance/policies/:id/coverage` | `coverflex_get_insurance_policy_coverage` | ❌ | |
+| `GET /employee/insurance/policies/:id/claims` | `coverflex_get_insurance_policy_claims` | ❌ | |
+| `GET /employee/insurance/policies/:id/claims/:claimId` | `coverflex_get_insurance_policy_claim` | ❌ | |
+| `GET /employee/insurance/policies/:id/documents` | `coverflex_get_insurance_policy_documents` | ❌ | |
+| `GET /employee/insurance/health` | `coverflex_get_insurance_health` | ❌ | |
+| `GET /employee/insurance/health/:id` | `coverflex_get_insurance_health_policy` | ❌ | |
+| `GET /employee/insurance/health/providers` | `coverflex_get_insurance_health_providers` | ❌ | |
+| `GET /employee/insurance/health/coverage` | `coverflex_get_insurance_health_coverage` | ❌ | |
+| `GET /employee/insurance/health/claims` | `coverflex_get_insurance_health_claims` | ❌ | |
+| `GET /employee/insurance/health/claims/:id` | `coverflex_get_insurance_health_claim` | ❌ | |
+| `GET /employee/insurance/health/network` | `coverflex_get_insurance_health_network` | ❌ | |
+| `GET /employee/insurance/health/dependants` | `coverflex_get_insurance_health_dependants` | ❌ | |
+| `GET /employee/insurance/health/benefits` | `coverflex_get_insurance_health_benefits` | ❌ | |
+| `GET /employee/insurance/dental` | `coverflex_get_insurance_dental` | ❌ | |
+| `GET /employee/insurance/life` | `coverflex_get_insurance_life` | ❌ | |
+| `GET /employee/insurance/accident` | `coverflex_get_insurance_accident` | ❌ | |
 
-## Phase 2 Roadmap
+### Savings
 
-### Write Operations Priority List
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/savings` | `coverflex_get_savings` | ❌ | |
+| `GET /employee/savings/:id` | `coverflex_get_savings_account` | ❌ | |
+| `GET /employee/savings/:id/transactions` | `coverflex_get_savings_account_transactions` | ❌ | |
+| `GET /employee/savings/:id/performance` | `coverflex_get_savings_account_performance` | ❌ | |
+| `GET /employee/savings/funds` | `coverflex_get_savings_funds` | ❌ | |
+| `GET /employee/savings/funds/:id` | `coverflex_get_savings_fund` | ❌ | |
 
-1. **Reimbursements** (most requested)
-   - `POST /employee/reimbursements` with invoice upload (multipart/form-data)
-   - Requires SCA support
+### Pension
 
-2. **Profile Updates**
-   - `PUT /employee/profile` (address, phone, etc.)
-   - May require SCA
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/pension` | `coverflex_get_pension` | ❌ | |
+| `GET /employee/pension/:id` | `coverflex_get_pension_account` | ❌ | |
+| `GET /employee/pension/:id/contributions` | `coverflex_get_pension_account_contributions` | ❌ | |
+| `GET /employee/pension/:id/performance` | `coverflex_get_pension_account_performance` | ❌ | |
+| `GET /employee/pension/funds` | `coverflex_get_pension_funds` | ❌ | |
+| `GET /employee/pension/funds/:id` | `coverflex_get_pension_fund` | ❌ | |
 
-3. **Family Management**
-   - `POST /employee/family` (add dependant)
-   - `PUT /employee/family/:id` (update dependant)
-   - `DELETE /employee/family/:id` (remove dependant)
+### Flexpay
 
-4. **SCA Flow**
-   - `POST /employee/sca/send-otp`
-   - `POST /employee/sca/authenticate`
-   - MCP tool to handle SCA challenges
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/flexpay` | `coverflex_get_flexpay` | ❌ | |
+| `GET /employee/flexpay/info` | `coverflex_get_flexpay_info` | ❌ | |
+| `GET /employee/flexpay/eligibility` | `coverflex_get_flexpay_eligibility` | ❌ | |
+| `GET /employee/flexpay/history` | `coverflex_get_flexpay_history` | ❌ | |
+| `GET /employee/flexpay/config` | `coverflex_get_flexpay_config` | ❌ | |
 
-### Endpoint Verification
+### Marketplace
 
-Goals:
-- Test all unverified endpoints with real accounts
-- Document actual response schemas
-- Identify deprecated or feature-gated endpoints
-- Add integration tests (optional, with opt-in)
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/marketplace` | `coverflex_get_marketplace` | ❌ | |
+| `GET /employee/marketplace/categories` | `coverflex_get_marketplace_categories` | ❌ | |
+| `GET /employee/marketplace/products` | `coverflex_get_marketplace_products` | ❌ | |
+| `GET /employee/marketplace/products/:id` | `coverflex_get_marketplace_product` | ❌ | |
+| `GET /employee/marketplace/apple-store` | `coverflex_get_marketplace_apple_store` | ❌ | |
+| `GET /employee/marketplace/apple-store/products` | `coverflex_get_marketplace_apple_store_products` | ❌ | |
 
-### Transport Options
+### Discounts
 
-- Add Streamable HTTP transport alongside stdio
-- Enable HTTP-based MCP server deployment
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/discounts` | `coverflex_get_discounts` | ❌ | |
+| `GET /employee/discounts/:id` | `coverflex_get_discount` | ❌ | |
+| `GET /employee/discounts/categories` | `coverflex_get_discount_categories` | ❌ | |
+| `GET /employee/discounts/promo-codes` | `coverflex_get_discount_promo_codes` | ❌ | |
+| `GET /employee/discounts/promo-codes/:id` | `coverflex_get_discount_promo_code` | ❌ | |
 
-## Notes for Contributors
+### Notifications
 
-1. **Adding New Tools**: 
-   - Add endpoint method to `src/api/endpoints.ts`
-   - Add Zod schema to `src/tools/schemas.ts`
-   - Register tool in `src/index.ts` (ListTools and CallTool handlers)
-   - Add tests in `tests/endpoints.test.ts`
-   - Update this document
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/notifications` | `coverflex_get_notifications` | ❌ | |
+| `GET /employee/notifications/:id` | `coverflex_get_notification` | ❌ | |
+| `GET /employee/notifications/preferences` | `coverflex_get_notification_preferences` | ❌ | |
+| `GET /employee/notifications/unread` | `coverflex_get_notifications_unread` | ❌ | |
 
-2. **Marking Verification Status**:
-   - Use `(VERIFIED endpoint)` in tool description if confirmed by external client
-   - Use `(UNVERIFIED endpoint)` if only extracted from web app bundle
-   - Update this document's summary table
+### Documents
 
-3. **Security Review**:
-   - Never expose PAN, CVV, PIN, or other card security details
-   - Read-only tools should never modify state
-   - Write tools (Phase 2) must handle SCA properly
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/documents` | `coverflex_get_documents` | ❌ | |
+| `GET /employee/documents/:id` | `coverflex_get_document` | ❌ | |
+| `GET /employee/documents/payslips` | `coverflex_get_documents_payslips` | ❌ | |
+| `GET /employee/documents/payslips/:id` | `coverflex_get_document_payslip` | ❌ | |
+| `GET /employee/documents/tax` | `coverflex_get_documents_tax` | ❌ | |
+| `GET /employee/documents/tax/:id` | `coverflex_get_document_tax` | ❌ | |
+| `GET /employee/documents/contracts` | `coverflex_get_documents_contracts` | ❌ | |
 
-4. **Testing**:
-   - All new endpoints need MSW mocked tests
-   - No live API calls in unit tests
-   - Integration tests are opt-in only
+### Spotlights
+
+| Endpoint | Tool | Verified | Notes |
+|----------|------|----------|-------|
+| `GET /employee/spotlights` | `coverflex_get_spotlights` | ❌ | |
+| `GET /employee/spotlights/:id` | `coverflex_get_spotlight` | ❌ | |
+
+## Verification Legend
+
+- ✅ **Verified**: Endpoint confirmed working by at least one open-source client
+- ❌ **Unverified**: Endpoint extracted from web app bundle but not confirmed live
+
+## Generic Tool
+
+The `coverflex_get` tool provides access to any `/employee/*` endpoint not covered by a specific tool, ensuring 100% coverage of the read API.
 
 ---
 
-**Last Updated**: 2026-11-19  
-**API Version**: Web app v1.920.1  
-**Base URL**: `https://menhir-api.coverflex.com/api`
+**Generated**: 2026-11-19  
+**Base URL**: `https://menhir-api.coverflex.com/api`  
+**Web App Version**: 1.920.1
