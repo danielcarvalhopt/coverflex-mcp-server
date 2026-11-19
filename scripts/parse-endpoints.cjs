@@ -32,9 +32,15 @@ for (let i = 0; i < lines.length; i++) {
   let excluded = null;
   let excludeReason = null;
   
-  if (pathNormalized.includes('sensitive-details') || pathNormalized.includes('sensitive-pin')) {
+  if (
+    pathNormalized.includes('sensitive-details') ||
+    pathNormalized.includes('sensitive-pin') ||
+    pathNormalized.includes('/pin/one-time-token') ||
+    pathNormalized.endsWith('/pin/set') ||
+    pathNormalized.includes('/card/:cardId/pin')
+  ) {
     excluded = 'security-card-secrets';
-    excludeReason = 'Card PAN/CVV/PIN must never be exposed to LLM';
+    excludeReason = 'Card PAN/CVV/PIN must never be exposed to the model';
   } else if (pathNormalized.startsWith('/candidate/')) {
     excluded = 'pre-hire-offer-flow';
     excludeReason = 'Candidate endpoints are pre-hire offer flow, not employee-facing';

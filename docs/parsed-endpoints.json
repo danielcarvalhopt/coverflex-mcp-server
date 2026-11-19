@@ -2,16 +2,17 @@
   "source": "Parsed from docs/source/endpoints_table_2a01.md",
   "date": "2026-11-19",
   "total_get_rows": 127,
-  "excluded_count": 9,
+  "excluded_count": 11,
   "excluded_by_reason": {
-    "pre-hire-offer-flow": 9
+    "pre-hire-offer-flow": 9,
+    "security-card-secrets": 2
   },
-  "mappable_endpoints": 118,
+  "mappable_endpoints": 116,
   "verified": 9,
   "by_country": {
     "germany": 5,
     "italy": 14,
-    "global": 99
+    "global": 97
   },
   "endpoints": [
     {
@@ -328,8 +329,8 @@
       "methods": "?",
       "path": "/employee/card/pin/one-time-token",
       "confidence": "unverified",
-      "excluded": null,
-      "excludeReason": null,
+      "excluded": "security-card-secrets",
+      "excludeReason": "Card PAN/CVV/PIN must never be exposed to the model",
       "countrySpecific": null,
       "isRead": true
     },
@@ -339,8 +340,8 @@
       "methods": "?",
       "path": "/employee/card/pin/set",
       "confidence": "unverified",
-      "excluded": null,
-      "excludeReason": null,
+      "excluded": "security-card-secrets",
+      "excludeReason": "Card PAN/CVV/PIN must never be exposed to the model",
       "countrySpecific": null,
       "isRead": true
     },

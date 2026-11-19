@@ -1,93 +1,39 @@
-# Coverflex MCP Server - Final Report (Complete Coverage)
+# Coverflex MCP — write tools
 
-## ✅ Complete: 100% Coverage of All GET Endpoints
+Repository: https://cursor.com/codebase/the-user/tmp-942d18cad2a13de8
 
-**Origin Repository**: https://cursor.com/codebase/the-user/tmp-942d18cad2a13de8
+No request in this change was sent to the live Coverflex API. Request shapes come from `docs/source/write_spec.json`.
 
----
+## Counts
 
-## Exact Counts (From Source)
+| | |
+|---|---|
+| GET rows in the source table | 127 |
+| Read tools | 116 |
+| Read exclusions | 11 (9 candidate, 2 PIN paths) |
+| Write spec rows | 120 |
+| Write tools from the spec | 106 |
+| High-level extra tool | `coverflex_submit_reimbursement` |
+| Write tools when writes are enabled | 107 |
+| Excluded spec rows | 14 |
+| Derived bodies | 72 |
+| Derived-partial passthrough bodies | 7 |
+| No body | 25 |
+| Unverified passthrough bodies | 2 |
 
-| Metric | Count |
-|--------|-------|
-| **GET Rows Parsed** | **127** |
-| **Excluded** | **9** (all `/candidate/*` pre-hire flow) |
-| **Mappable Endpoints** | **118** |
-| **Tools Implemented** | **119** (118 + OTP) |
-| **Coverage** | **100%** |
-| **Verified Endpoints** | **9** |
+Candidate POST paths are not in the 120-row spec. They are excluded as pre-hire and listed at the bottom of `COVERAGE.md`.
 
-### By Region
-- **Global**: 99 endpoints
-- **Germany**: 5 endpoints (marked [Germany-specific])
-- **Italy**: 14 endpoints (marked [Italy-specific])
+## Excluded
 
----
+- Card secrets: sensitive card details, sensitive PIN, PIN set, and the unused PIN paths
+- Stripe: payment-method setup and payment-request
+- Unknown method or unused constants, including `/employee/sca/send-otp`
+- All `/candidate/*` writes
 
-## Excluded Endpoints (9 with Reasons)
+## Needs a live check
 
-All `/candidate/*` endpoints excluded (pre-hire offer flow, not employee-facing):
-- `/candidate/offers/:offer_id`
-- `/candidate/offers/:offer_id/benefits`
-- `/candidate/offers/:offer_id/benefits-simulation`
-- `/candidate/offers/:offer_id/budgets`
-- `/candidate/offers/:offer_id/insurance`
-- `/candidate/offers/:offer_id/pdf`
-- `/candidate/offers/:offer_id/simulation`
-- `/candidate/offers/:offer_id/tax-profile`
-- `/candidate/tax-regions`
-
-**Note**: Card secrets are POST-only, not in GET rows.
-
----
-
-## What Was Fixed
-
-Parser now captures ALL GET rows:
-- ✅ Combined methods (GET, PUT / GET, PATCH)
-- ✅ v2 endpoints (~23 paths)
-- ✅ Germany endpoints (5 paths)
-- ✅ Italy endpoints (14 paths: TFR, welfare)
-- ✅ Root paths (4 paths: /nps, /forms, etc.)
-- ✅ Both :param and {id} style parameters
-
-Critical test now fails if any GET row is unmapped or wrongly excluded.
-
----
-
-## Quality Checks: ✅ All Green
-
-```
-✅ Build: SUCCESS
-✅ Typecheck: SUCCESS (0 errors)
-✅ Lint: SUCCESS (0 errors, 4 warnings OK)
-✅ Tests: 37/37 PASSED (100%)
-```
-
-Key test validations:
-- Parsed ≥117 GET rows (got 127)
-- Excluded only candidates (9)
-- Covers v2/Italy/Germany/root paths
-- **CRITICAL: Every GET row mapped or excluded**
-
----
-
-## Examples
-
-### Standard
-`/employee/card` → `coverflex_get_employee_card`
-
-### V2
-`/v2/employee/balances` → `coverflex_get_v2_employee_balances`
-
-### Country-Specific
-`/v2/employee/de/occasion-gifts/occasions` → `coverflex_get_v2_employee_de_occasion_gifts_occasions` [Germany-specific]
-`/employee/tfr` → `coverflex_get_employee_tfr` [Italy-specific]
-
-### Root
-`/nps` → `coverflex_get_nps`
-
----
-
-**Repository**: https://cursor.com/codebase/the-user/tmp-942d18cad2a13de8  
-**Version**: 2.2.0 (complete, 127 GET rows)
+- Login and renew status codes and token field names. This server still accepts the earlier open-source shape (`201`, `token`, `refresh_token`). The bundle notes an axios `{data:{access_token, refresh_token}}` wrapper.
+- The 10MB upload limit is a local guard, not a bundle value.
+- Idempotency keys are sent. They are not regenerated after a non-409 4xx.
+- Pending SCA operations expire after 10 minutes. The web app keeps SCA tokens until logout.
+- Real category slugs, `pending_orders`, and invoice approval email are outside what the bundle can prove.

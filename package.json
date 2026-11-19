@@ -1,7 +1,7 @@
 {
   "name": "coverflex-mcp-server",
   "version": "1.0.0",
-  "description": "MCP server for Coverflex employee benefits platform (read-only tools)",
+  "description": "MCP server for the Coverflex employee API, with reads on by default and writes behind COVERFLEX_ENABLE_WRITES",
   "type": "module",
   "main": "dist/index.js",
   "bin": {

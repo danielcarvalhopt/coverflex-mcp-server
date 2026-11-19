@@ -1,0 +1,219 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { promises as fs } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { CoverflexClient } from '../src/api/client.js';
+import { submitReimbursement, cancelReimbursement } from '../src/write/reimbursement.js';
+
+const BASE_URL = 'https://menhir-api.coverflex.com/api';
+const server = setupServer();
+
+describe('reimbursement flow', () => {
+  let client: CoverflexClient;
+  let tokenFile: string;
+  let invoicePath: string;
+
+  beforeEach(async () => {
+    server.listen({ onUnhandledRequest: 'error' });
+    tokenFile = join(tmpdir(), `reimb-${Date.now()}-${Math.random()}.json`);
+    invoicePath = join(tmpdir(), `invoice-${Date.now()}.pdf`);
+    await fs.writeFile(invoicePath, 'pdf-bytes');
+    client = new CoverflexClient({
+      email: 'test@example.com',
+      password: 'password123',
+      tokenFilePath: tokenFile,
+    });
+    server.use(
+      http.post(`${BASE_URL}/employee/sessions`, () => {
+        return HttpResponse.json(
+          { token: 'access_token', refresh_token: 'refresh_token' },
+          { status: 201 }
+        );
+      })
+    );
+  });
+
+  afterEach(async () => {
+    server.resetHandlers();
+    server.close();
+    await fs.unlink(tokenFile).catch(() => undefined);
+    await fs.unlink(invoicePath).catch(() => undefined);
+  });
+
+  const baseInput = () => ({
+    category: 'health-wellbeing',
+    files: [{ path: invoicePath, filename: 'invoice.pdf' }],
+    amount_euros: 10.5,
+    purchased_at: '2024-05-01',
+    description: 'pharmacy',
+    invoice_number: 'FT 2024/1',
+    custom_fields: { school: 'none' },
+    confirm: true as const,
+  });
+
+  it('previews both steps and does not call the API without confirm', async () => {
+    const result = await submitReimbursement(client, { ...baseInput(), confirm: false });
+    expect(result).toMatchObject({
+      dry_run: true,
+      content_type: 'multipart/form-data',
+      fields: {
+        'amount[amount]': '1050',
+        'amount[currency]': 'EUR',
+        purchased_at: '2024-05-01',
+        description: 'pharmacy',
+        invoice_number: 'FT 2024/1',
+        'custom_fields[][school]': 'none',
+      },
+    });
+    expect('reimbursable_item_id' in (result as { fields: Record<string, string> }).fields).toBe(false);
+    expect('confirm_reimbursement_creation' in (result as { fields: Record<string, string> }).fields).toBe(false);
+  });
+
+  it('rejects a future invoice date, a non-positive amount, and a missing file', async () => {
+    const future = await submitReimbursement(client, {
+      ...baseInput(),
+      purchased_at: '2999-01-01',
+      confirm: false,
+    });
+    expect(future).toMatchObject({ ok: false });
+
+    const zero = await submitReimbursement(client, {
+      ...baseInput(),
+      amount_euros: 0,
+      confirm: false,
+    });
+    expect(zero).toMatchObject({ ok: false, error: expect.stringMatching(/greater than 0/) });
+
+    const missing = await submitReimbursement(client, {
+      ...baseInput(),
+      files: [{ path: join(tmpdir(), 'no-such-invoice.pdf') }],
+      confirm: true,
+    });
+    expect(missing).toMatchObject({ ok: false, error: expect.stringMatching(/not found/i) });
+  });
+
+  it('uploads files[] then puts the order with cents and an idempotency key', async () => {
+    let putKey = '';
+    server.use(
+      http.post(`${BASE_URL}/employee/orders/reimbursements/:category/files`, async ({ request, params }) => {
+        expect(params.category).toBe('health-wellbeing');
+        const form = await request.formData();
+        expect([...form.keys()]).toEqual(['files[]']);
+        const file = form.get('files[]') as File;
+        expect(file.name).toBe('invoice.pdf');
+        expect(Buffer.from(await file.arrayBuffer()).toString()).toBe('pdf-bytes');
+        return HttpResponse.json({ order_id: 'ord_77' });
+      }),
+      http.put(`${BASE_URL}/employee/orders/reimbursements/:category/:id`, async ({ request, params }) => {
+        expect(params.id).toBe('ord_77');
+        putKey = request.headers.get('idempotency-key') || '';
+        const form = await request.formData();
+        expect(form.get('id')).toBe('ord_77');
+        expect(form.get('amount[amount]')).toBe('1050');
+        expect(form.get('amount[currency]')).toBe('EUR');
+        expect(form.get('purchased_at')).toBe('2024-05-01');
+        expect(form.get('description')).toBe('pharmacy');
+        expect(form.get('invoice_number')).toBe('FT 2024/1');
+        expect(form.get('custom_fields[][school]')).toBe('none');
+        expect(form.get('confirm_reimbursement_creation')).toBeNull();
+        expect(form.get('reimbursable_item_id')).toBeNull();
+        return HttpResponse.json({ order: { id: 'ord_77' } });
+      })
+    );
+
+    const result = await submitReimbursement(client, baseInput());
+    expect(result).toEqual({ ok: true, data: { order_id: 'ord_77', category: 'health-wellbeing' } });
+    expect(putKey).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+
+  it('returns pending_orders without setting the confirm flag itself', async () => {
+    let puts = 0;
+    server.use(
+      http.post(`${BASE_URL}/employee/orders/reimbursements/:category/files`, () => {
+        return HttpResponse.json({ order_id: 'ord_9' });
+      }),
+      http.put(`${BASE_URL}/employee/orders/reimbursements/:category/:id`, async ({ request }) => {
+        puts += 1;
+        const form = await request.formData();
+        expect(form.get('confirm_reimbursement_creation')).toBeNull();
+        return HttpResponse.json(
+          { errors: { status: ['pending_orders'] } },
+          { status: 409 }
+        );
+      })
+    );
+
+    const result = await submitReimbursement(client, baseInput());
+    expect(result).toMatchObject({
+      needs_confirmation: true,
+      order_id: 'ord_9',
+      status: 409,
+    });
+    expect(puts).toBe(1);
+  });
+
+  it('stops on SCA and lets submitScaOtp replay the blocked PUT', async () => {
+    let puts = 0;
+    server.use(
+      http.post(`${BASE_URL}/employee/orders/reimbursements/:category/files`, () => {
+        return HttpResponse.json({ order_id: 'ord_sca' });
+      }),
+      http.put(`${BASE_URL}/employee/orders/reimbursements/:category/:id`, ({ request }) => {
+        puts += 1;
+        if (!request.headers.get('x-coverflex-sca-token')) {
+          return HttpResponse.json(
+            { operation_id: 'op_reimb', otp_channel: 'sms', send_to: '**99' },
+            { status: 401, headers: { 'WWW-Authenticate': 'SCA claim=reimbursement' } }
+          );
+        }
+        expect(request.headers.get('x-coverflex-sca-token')).toBe('Bearer sca-ok');
+        return HttpResponse.json({ order: { id: 'ord_sca' } });
+      }),
+      http.post(`${BASE_URL}/employee/sca/authenticate`, async ({ request }) => {
+        expect(await request.json()).toEqual({
+          action: 'reimbursement',
+          otp: '654321',
+          operation_id: 'op_reimb',
+        });
+        return HttpResponse.json({ token: 'sca-ok' });
+      })
+    );
+
+    const blocked = await submitReimbursement(client, baseInput());
+    expect(blocked).toMatchObject({
+      sca_required: true,
+      action: 'reimbursement',
+      operation_id: 'op_reimb',
+      otp_channel: 'sms',
+    });
+    const replayed = await client.submitScaOtp('654321', 'op_reimb');
+    expect(replayed).toEqual({ order: { id: 'ord_sca' } });
+    expect(puts).toBe(2);
+  });
+
+  it('cancels with an empty body only after confirm', async () => {
+    const preview = await cancelReimbursement(client, {
+      category: 'education',
+      id: 'ord_1',
+      confirm: false,
+    });
+    expect(preview).toMatchObject({ dry_run: true, method: 'POST' });
+
+    server.use(
+      http.post(`${BASE_URL}/employee/orders/reimbursements/:category/:id/cancel`, async ({ request, params }) => {
+        expect(params.category).toBe('education');
+        expect(params.id).toBe('ord_1');
+        expect(await request.text()).toBe('');
+        return HttpResponse.json({ cancelled: true });
+      })
+    );
+    const result = await cancelReimbursement(client, {
+      category: 'education',
+      id: 'ord_1',
+      confirm: true,
+    });
+    expect(result).toEqual({ ok: true, data: { cancelled: true } });
+  });
+});

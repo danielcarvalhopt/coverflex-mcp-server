@@ -1,129 +1,115 @@
 #!/usr/bin/env node
 const fs = require('fs');
+const path = require('path');
 
-const parsed = JSON.parse(fs.readFileSync('docs/parsed-endpoints.json', 'utf-8'));
+const root = path.join(__dirname, '..');
+const reads = JSON.parse(fs.readFileSync(path.join(root, 'docs/parsed-endpoints.json'), 'utf-8'));
+const writes = JSON.parse(fs.readFileSync(path.join(root, 'docs/source/write_spec.json'), 'utf-8'));
+const exclusions = JSON.parse(fs.readFileSync(path.join(root, 'docs/write-exclusions.json'), 'utf-8'));
 
-function pathToToolName(p) {
-  return 'coverflex_get_' + p
-    .replace(/^\//, '')
-    .replace(/\//g, '_')
-    .replace(/:(\w+)/g, '$1')
-    .replace(/-/g, '_')
-    .replace(/__+/g, '_');
+function normalize(p) {
+  return p.replace(/\{(\w+)\}/g, ':$1');
+}
+function readTool(p) {
+  return 'coverflex_get_' + p.replace(/^\//, '').replace(/\//g, '_').replace(/:(\w+)/g, '$1').replace(/-/g, '_').replace(/_+/g, '_');
+}
+function writeTool(method, p) {
+  const slug = normalize(p).replace(/^\//, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  return `coverflex_${method.toLowerCase()}_${slug}`;
+}
+function excludedWrite(method, p) {
+  const normalized = normalize(p);
+  if (normalized.startsWith('/candidate/')) return 'Candidate pre-hire offer flow, not an employee action.';
+  const key = method === 'unknown' ? '?' : method;
+  const hit = exclusions.find((item) => normalize(item.path) === normalized && (item.method === key || item.method === method));
+  return hit ? hit.reason : null;
 }
 
-let md = `# Coverflex MCP Server - Complete API Coverage
-
-## Summary
-
-- **Total GET Rows in Source**: ${parsed.total_get_rows}
-- **Excluded**: ${parsed.excluded_count} (${Object.entries(parsed.excluded_by_reason).map(([k,v]) => `${k.replace(/-/g, ' ')}: ${v}`).join(', ')})
-- **Mappable Endpoints**: ${parsed.mappable_endpoints}
-- **Tools Implemented**: ${parsed.mappable_endpoints + 1} (${parsed.mappable_endpoints} endpoint tools + 1 OTP tool)
-- **Coverage**: **100%** (all mappable GET rows covered)
-- **Verified Endpoints**: ${parsed.verified}
-
-### By Region
-
-- **Global**: ${parsed.by_country.global} endpoints
-- **Germany-specific**: ${parsed.by_country.germany} endpoints
-- **Italy-specific**: ${parsed.by_country.italy} endpoints
-
-## Source
-
-This coverage is derived from:
-- **Primary Source**: \`docs/source/endpoints_table_2a01.md\` (employee endpoint table from Coverflex web app v1.920.1)
-- **Parser**: \`scripts/parse-endpoints.cjs\` (captures ALL GET rows, including combined methods like "GET, PUT")
-- **Parsed Data**: \`docs/parsed-endpoints.json\`
-
-Every tool maps to a real endpoint extracted from the source. No endpoints were invented.
-
-## Excluded Endpoints
-
-| Endpoint | Reason |
-|----------|--------|
-`;
-
-for (const ep of parsed.endpoints) {
-  if (ep.excluded) {
-    md += `| \`${ep.path}\` | ${ep.excludeReason} |\n`;
-  }
+const counts = { derived: 0, derived_partial: 0, no_body: 0, unverified: 0, excluded: 0, tools: 0 };
+const lines = [];
+lines.push('# Coverflex MCP coverage');
+lines.push('');
+lines.push('Generated from `docs/source/endpoints_table_2a01.md`, `docs/parsed-endpoints.json`, and `docs/source/write_spec.json`. Do not edit by hand.');
+lines.push('');
+lines.push('## Reads');
+lines.push('');
+lines.push(`- GET rows parsed: **${reads.total_get_rows}**`);
+lines.push(`- Excluded: **${reads.excluded_count}** (${Object.entries(reads.excluded_by_reason).map(([k, v]) => `${k}: ${v}`).join(', ')})`);
+lines.push(`- Read tools: **${reads.mappable_endpoints}**`);
+lines.push(`- Verified by open-source clients: **${reads.verified}**`);
+lines.push(`- Germany: ${reads.by_country.germany}, Italy: ${reads.by_country.italy}, other: ${reads.by_country.global}`);
+lines.push('');
+lines.push('| Path | Tool or exclusion | Methods |');
+lines.push('|---|---|---|');
+for (const entry of reads.endpoints) {
+  const tool = entry.excluded ? `excluded: ${entry.excludeReason}` : `\`${readTool(entry.path)}\``;
+  const where = entry.countrySpecific ? ` ${entry.countrySpecific}` : '';
+  lines.push(`| \`${entry.path}\` | ${tool}${where} | ${entry.methods} |`);
 }
 
-md += `\n## Complete Endpoint-to-Tool Mapping
-
-**Legend**: ✅ Verified by open-source clients | 🇩🇪 Germany-specific | 🇮🇹 Italy-specific
-
-| Path | Tool | Method | Status | Category |
-|------|------|--------|--------|----------|
-`;
-
-for (const ep of parsed.endpoints) {
-  if (ep.excluded) {
-    md += `| \`${ep.path}\` | **EXCLUDED** | ${ep.methods} | ${ep.excludeReason.substring(0, 30)}... | ${ep.category} |\n`;
+lines.push('');
+lines.push('## Writes');
+lines.push('');
+lines.push('Write tools are registered only when `COVERFLEX_ENABLE_WRITES=true`. Every write requires `confirm: true`; otherwise the tool returns a dry-run preview. `coverflex_submit_reimbursement` is an extra high-level tool and is not a separate source row.');
+lines.push('');
+lines.push('| Method | Path | Tool or exclusion | Body |');
+lines.push('|---|---|---|---|');
+for (const entry of writes) {
+  const reason = excludedWrite(entry.method, entry.path);
+  let tool;
+  if (reason) {
+    tool = `excluded: ${reason}`;
+    counts.excluded += 1;
   } else {
-    const tool = pathToToolName(ep.path);
-    let status = '';
-    if (ep.confidence === 'verified') status += '✅ ';
-    if (ep.countrySpecific === 'Germany') status += '🇩🇪 ';
-    if (ep.countrySpecific === 'Italy') status += '🇮🇹 ';
-    if (!status) status = '-';
-    md += `| \`${ep.path}\` | \`${tool}\` | ${ep.methods} | ${status} | ${ep.category} |\n`;
+    tool = `\`${writeTool(entry.method, entry.path)}\``;
+    counts.tools += 1;
+    counts[entry.body_status] = (counts[entry.body_status] || 0) + 1;
+  }
+  lines.push(`| ${entry.method} | \`${normalize(entry.path)}\` | ${tool} | ${reason ? '—' : entry.body_status} |`);
+}
+lines.push('');
+lines.push('### Write counts');
+lines.push('');
+lines.push(`- Spec rows: **${writes.length}**`);
+lines.push(`- Write tools from the spec: **${counts.tools}** plus \`coverflex_submit_reimbursement\``);
+lines.push(`- Excluded: **${counts.excluded}**`);
+lines.push(`- Body derived: **${counts.derived}**`);
+lines.push(`- Body derived_partial (passthrough): **${counts.derived_partial}**`);
+lines.push(`- No body: **${counts.no_body}**`);
+lines.push(`- Body unverified (passthrough): **${counts.unverified}**`);
+lines.push('');
+const specKeys = new Set(writes.map((entry) => `${entry.method} ${normalize(entry.path)}`));
+const table = fs.readFileSync(path.join(root, 'docs/source/endpoints_table_2a01.md'), 'utf-8');
+const extra = [];
+for (const line of table.split('\n')) {
+  if (!line.startsWith('|') || line.startsWith('|---') || line.startsWith('| Área')) continue;
+  const parts = line.split('|').map((part) => part.trim().replace(/`/g, '')).filter(Boolean);
+  if (parts.length < 5) continue;
+  const methods = parts[2].split(',').map((method) => method.trim());
+  const rowPath = normalize(parts[3]);
+  for (const method of methods) {
+    if (!['POST', 'PUT', 'PATCH', 'DELETE', '?'].includes(method)) continue;
+    const key = `${method === '?' ? 'unknown' : method} ${rowPath}`;
+    if (specKeys.has(key) || specKeys.has(`${method} ${rowPath}`)) continue;
+    if (method !== '?' && specKeys.has(`${method} ${rowPath}`)) continue;
+    const reason = excludedWrite(method === '?' ? 'unknown' : method, rowPath);
+    if (!writes.some((entry) => normalize(entry.path) === rowPath && (entry.method === method || (method === '?' && entry.method === 'unknown')))) {
+      extra.push({ method, path: rowPath, reason: reason || 'Not in the write spec' });
+    }
   }
 }
-
-md += `\n## Verified Endpoints (${parsed.verified})
-
-These endpoints are confirmed working by open-source clients:
-
-`;
-
-for (const ep of parsed.endpoints.filter(e => e.confidence === 'verified' && !e.excluded)) {
-  md += `- \`${ep.path}\` (\`${ep.key}\`)\n`;
+if (extra.length) {
+  lines.push('Source write or unknown-method rows that are not separate spec entries:');
+  lines.push('');
+  lines.push('| Method | Path | Reason |');
+  lines.push('|---|---|---|');
+  for (const row of extra) {
+    lines.push(`| ${row.method} | \`${row.path}\` | ${row.reason || 'excluded'} |`);
+  }
+  lines.push('');
 }
+lines.push('Card secrets, PIN set, and Stripe card-setup or payment-request calls are excluded. `/employee/sca/send-otp` is excluded because the web app never calls it.');
+lines.push('');
 
-md += `\n## Country-Specific Endpoints
-
-### Germany (${parsed.by_country.germany} endpoints)
-
-`;
-for (const ep of parsed.endpoints.filter(e => e.countrySpecific === 'Germany' && !e.excluded)) {
-  md += `- \`${ep.path}\` - ${ep.key}\n`;
-}
-
-md += `\n### Italy (${parsed.by_country.italy} endpoints)
-
-Includes TFR (employee severance fund) and welfare endpoints:
-
-`;
-for (const ep of parsed.endpoints.filter(e => e.countrySpecific === 'Italy' && !e.excluded)) {
-  md += `- \`${ep.path}\` - ${ep.key}\n`;
-}
-
-md += `\n## Implementation
-
-The MCP server (\`src/index.ts\`) reads \`docs/parsed-endpoints.json\` at startup and dynamically generates all tools. This ensures:
-- **100% accuracy**: Tools only exist for real endpoints
-- **Complete coverage**: All GET rows are either mapped or explicitly excluded
-- **Maintainability**: Single source of truth
-- **Verifiability**: Coverage test validates against source (\`tests/coverage-real.test.ts\`)
-
-## Tool Naming Convention
-
-Paths are converted to tool names:
-- \`/employee/card\` → \`coverflex_get_employee_card\`
-- \`/v2/employee/balances\` → \`coverflex_get_v2_employee_balances\`
-- \`/nps\` → \`coverflex_get_nps\`
-- \`/forms/:id\` → \`coverflex_get_forms_id\`
-
-Country-specific endpoints include region markers in their descriptions (e.g., "[Germany-specific]", "[Italy-specific]").
-
----
-
-**Generated**: ${new Date().toISOString().split('T')[0]}  
-**Base URL**: \`https://menhir-api.coverflex.com/api\`  
-**Source Version**: Coverflex web app v1.920.1
-`;
-
-fs.writeFileSync('COVERAGE.md', md);
-console.log('COVERAGE.md generated!');
+fs.writeFileSync(path.join(root, 'COVERAGE.md'), lines.join('\n'));
+console.log(JSON.stringify({ reads: reads.mappable_endpoints, ...counts, spec: writes.length }, null, 2));

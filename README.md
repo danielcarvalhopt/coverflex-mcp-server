@@ -1,405 +1,121 @@
-# Coverflex MCP Server
+# Coverflex MCP server
 
-A TypeScript [Model Context Protocol](https://modelcontextprotocol.io) server for [Coverflex](https://www.coverflex.com/), the Portuguese employee benefits platform. This server provides **read-only** access to the Coverflex employee API, enabling AI assistants to query balances, transactions, benefits, and more.
+TypeScript [MCP](https://modelcontextprotocol.io) server for the Coverflex employee API (`https://menhir-api.coverflex.com/api`). Read tools are on by default. Write tools stay off until you set `COVERFLEX_ENABLE_WRITES=true`.
 
-**Phase 1**: Read-only tools covering the employee-facing API comprehensively.
+Paths come from the Coverflex web bundle inventory in `docs/source/`. `COVERAGE.md` is generated from that inventory. Nothing in this server was checked against the live API.
 
-## Features
+## Run
 
-- ✅ **Authentication**: Email/password login with OTP support, token refresh, and user-agent trust
-- ✅ **45+ Read-Only Tools**: Cards, pockets, movements, operations, benefits, reimbursements, documents, and more
-- ✅ **Automatic Token Management**: Persists access/refresh/user-agent tokens securely (0600 permissions)
-- ✅ **SCA Detection**: Detects Strong Customer Authentication requirements (phase 1 surfaces errors only)
-- ✅ **Comprehensive Coverage**: ~40 verified and unverified employee endpoints mapped
-- ✅ **Type-Safe**: Full TypeScript with Zod schemas for tool inputs
-- ✅ **Tested**: Vitest unit tests with MSW for HTTP mocking
-
-## API Coverage
-
-### Verified Endpoints
-These endpoints are confirmed working by open-source clients:
-- `GET /employee/sessions` (auth)
-- `GET /employee/card`, `GET /employee/cards` (payment cards)
-- `GET /employee/pockets` (benefit balances)
-- `GET /employee/movements` (meal card transactions)
-- `GET /employee/operations`, `GET /employee/v2/operations` (all transactions)
-- `GET /employee/benefits` (benefits list)
-- `GET /employee/company` (employer info)
-- `GET /employee/compensation` (salary details)
-- `GET /employee/family` (dependants)
-
-### Unverified Endpoints
-These endpoints have paths extracted from the web app bundle but are not confirmed live. They are marked in tool descriptions as `(UNVERIFIED endpoint)`:
-- Card status, individual card details
-- Individual pockets, operations, benefits
-- Flexible plafond (summary, periods, breakdown)
-- Meal settings and network
-- Reimbursements (list, details)
-- Orders (marketplace)
-- Vouchers
-- Insurance policies and dependants
-- Savings and pension accounts
-- FlexPay info
-- Marketplace and discounts
-- Profile
-- Family member details
-- Notifications
-- Documents
-
-## Installation
-
-### Prerequisites
-
-- Node.js 20+ (required for native fetch)
-- npm or pnpm
-- Coverflex employee account credentials
-
-### Install
+Node.js 20 or newer.
 
 ```bash
 npm install
+npm test
 npm run build
 ```
 
-Or install globally:
-
-```bash
-npm install -g .
-```
-
-## Configuration
-
-### Environment Variables
-
-Set these in your environment or `.env`:
-
-```bash
-COVERFLEX_EMAIL=your.email@example.com
-COVERFLEX_PASSWORD=your_password
-COVERFLEX_TOKEN_FILE=.coverflex-tokens.json  # optional, default shown
-```
-
-**Security Notes:**
-- Token file is created with `0600` permissions (owner read/write only)
-- Never commit credentials or token files to version control
-- Consider using a secrets manager for production use
-- Access and refresh tokens expire (~30min and ~7 days respectively)
-- User-agent tokens last ~90 days and skip SMS OTP
-
-### Claude Desktop
-
-Add to your `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`):
-
 ```json
 {
   "mcpServers": {
     "coverflex": {
       "command": "node",
-      "args": ["/path/to/coverflex-mcp-server/dist/index.js"],
+      "args": ["/absolute/path/to/dist/index.js"],
       "env": {
-        "COVERFLEX_EMAIL": "your.email@example.com",
-        "COVERFLEX_PASSWORD": "your_password",
-        "COVERFLEX_TOKEN_FILE": "/path/to/.coverflex-tokens.json"
+        "COVERFLEX_EMAIL": "you@example.com",
+        "COVERFLEX_PASSWORD": "your-password",
+        "COVERFLEX_TOKEN_FILE": "/absolute/path/.coverflex-tokens.json",
+        "COVERFLEX_ENABLE_WRITES": "false"
       }
     }
   }
 }
 ```
 
-Or if installed globally:
+The token file is written with mode `0600`. Login is `POST /employee/sessions`. A 202 means an SMS or email code is required: call `coverflex_submit_otp` with `{ "otp": "123456" }`. After that, `POST /employee/sessions/trust-user-agent` stores a user-agent token for later logins.
+
+## Reads
+
+Read tools are named `coverflex_get_<path>` and call the GET (or still-unconfirmed `?`) row from the source table. Germany and Italy endpoints say so in the description. Card PIN and PAN/CVV reads are not registered.
+
+## Writes
+
+Set `COVERFLEX_ENABLE_WRITES=true` to register write tools. Without that variable, write tools are absent from `tools/list`.
+
+Every write tool has `readOnlyHint: false`. Deletes, cancels, opt-outs, and card lock are marked destructive. Money-moving tools (orders, cashouts, donations, investment top-ups, Apple Store purchases, EWA requests, credit withdrawals, pension contributions, welfare fringe top-up) start their description with a warning.
+
+`confirm` must be `true` or the tool returns a dry-run preview of the method, path, fields, and file names. It does not send the request.
+
+Bodies marked **derived** are validated with zod from the bundle's request builder. **derived_partial** and **unverified** bodies are passed through as a `body` object and the description says the shape is partial or unverified.
+
+## SCA
+
+Any authenticated call can return 401 with `WWW-Authenticate` containing `SCA`, or 429 with `otp_channel` when a code is already waiting. The tool result looks like:
 
 ```json
 {
-  "mcpServers": {
-    "coverflex": {
-      "command": "coverflex-mcp-server",
-      "env": {
-        "COVERFLEX_EMAIL": "your.email@example.com",
-        "COVERFLEX_PASSWORD": "your_password"
-      }
-    }
-  }
+  "sca_required": true,
+  "action": "reimbursement",
+  "operation_id": "op_123",
+  "otp_channel": "sms",
+  "send_to": "**99"
 }
 ```
 
-### Cursor IDE
+`action` is the `claim=` value from the header. The original request is kept in memory for 10 minutes. Submit the code with:
 
-Add to your Cursor MCP settings (`.cursor/mcp.json` or Cursor Settings > MCP):
+```json
+{ "otp": "123456", "operation_id": "op_123" }
+```
+
+That calls `POST /employee/sca/authenticate` with `{ "action", "otp", "operation_id" }` and replays the original request with `x-coverflex-sca-token: Bearer <token>`. The web app does not call `/employee/sca/send-otp`. To ask for a new code, repeat the original tool call.
+
+`coverflex_sca_submit_otp` is registered even when writes are disabled, because a read such as transaction history can require SCA.
+
+## Reimbursement
+
+`coverflex_submit_reimbursement` runs the bundle's two-step flow.
+
+1. `POST /employee/orders/reimbursements/:category/files` as multipart. The only field is `files[]`, repeated once per invoice. The response is `{ "order_id" }`.
+2. `PUT /employee/orders/reimbursements/:category/:order_id` as multipart, with header `Idempotency-Key` (uuid v4). Fields: `id`, `amount[amount]` (integer cents), `amount[currency]=EUR`, `purchased_at` (`yyyy-MM-dd`, not in the future), and optional `description`, `vat_amount[amount]`, `vat_amount[currency]`, `invoice_number`, `fiscal_year`, `beneficiary_person_id`, `education_level`, `budget_employee_id`, `reimbursable_item_id` (only for `retirement-investment`), `custom_fields[][<field_id>]`, `confirm_reimbursement_creation`, and `support_files[]`.
+
+`:category` is the benefit slug from `GET /employee/benefits` (`health-wellbeing`, `it-education`, …), not a product slug.
+
+Pass invoice files as `{ "path": "/path/to/invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. `amount_euros` is converted to cents (`10.50` becomes `1050`). The tool checks that the date is not in the future, the amount is positive, and each file exists and is a pdf, jpeg, png, heic, or webp of at most 10MB.
+
+If the PUT returns 409 and `errors.status` includes `pending_orders`, the tool stops and tells you. Call it again with the same `order_id` and `confirm_reimbursement_creation: true`. That flag is never set on its own.
 
 ```json
 {
-  "mcpServers": {
-    "coverflex": {
-      "command": "node",
-      "args": ["/path/to/coverflex-mcp-server/dist/index.js"],
-      "env": {
-        "COVERFLEX_EMAIL": "your.email@example.com",
-        "COVERFLEX_PASSWORD": "your_password",
-        "COVERFLEX_TOKEN_FILE": "/path/to/.coverflex-tokens.json"
-      }
-    }
-  }
+  "category": "health-wellbeing",
+  "files": [{ "path": "/tmp/invoice.pdf" }],
+  "amount_euros": 10.5,
+  "purchased_at": "2024-05-01",
+  "description": "pharmacy",
+  "invoice_number": "FT 2024/1",
+  "confirm": true
 }
 ```
 
-## Usage
+Low-level tools are `coverflex_post_employee_orders_reimbursements_category_files`, `coverflex_put_employee_orders_reimbursements_category_id` (`amount_cents`), and `coverflex_post_employee_orders_reimbursements_category_id_cancel` (no body).
 
-### OTP Flow
+Helpers that already exist as reads: `GET /employee/reimbursements/reimbursable-items` and `GET /employee/reimbursements/:category/beneficiaries`.
 
-If your account requires SMS verification:
+## Not exposed
 
-1. The initial login will return `otp_required`
-2. You'll receive an SMS with a 6-digit code
-3. Call the `coverflex_submit_otp` tool with the code:
-   ```
-   coverflex_submit_otp({ otp: "123456" })
-   ```
+- `POST /employee/cards/:id/sensitive-details` and `POST /employee/cards/:id/sensitive-pin` (PAN, CVV, PIN)
+- `POST /employee/card/:cardId/pin` and the unused PIN one-time-token / legacy PIN-set paths
+- `POST /employee/payments/methods/setup` and `POST /employee/payments/methods/:paymentMethodId/payment-request` (Stripe.js in the browser)
+- `/candidate/*` (pre-hire offer flow)
+- `/employee/sca/send-otp` (unused; resend by repeating the original request)
 
-After successful OTP submission, subsequent logins will use the saved `user_agent_token` and skip SMS verification.
+`DELETE /employee/payments/methods/:id` and card lock, unlock, activate, and PIN-SMS request are available. Card lock is marked destructive.
 
-### Example Queries
-
-Ask your AI assistant:
-
-- "What's my current meal card balance?"
-- "Show me my last 10 meal transactions"
-- "List all my benefits"
-- "What's my company name and my compensation details?"
-- "Get my pending reimbursements"
-- "Show documents from January 2024"
-
-## Tool Reference
-
-### Authentication Tools
-
-| Tool Name | Description |
-|-----------|-------------|
-| `coverflex_submit_otp` | Submit OTP code after 202 login response |
-
-### Account & Profile
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_profile` | `GET /employee/profile` | Unverified |
-| `coverflex_get_company` | `GET /employee/company` | **Verified** |
-| `coverflex_get_compensation` | `GET /employee/compensation` | **Verified** |
-| `coverflex_get_family` | `GET /employee/family` | **Verified** |
-| `coverflex_get_family_member` | `GET /employee/family/:id` | Unverified |
-
-### Cards & Balances
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_cards` | `GET /employee/cards` | **Verified** |
-| `coverflex_get_card` | `GET /employee/card/:id` | **Verified** |
-| `coverflex_get_card_status` | `GET /employee/cards/:id/status` | Unverified |
-| `coverflex_get_pockets` | `GET /employee/pockets` | **Verified** |
-| `coverflex_get_pocket` | `GET /employee/pockets/:id` | Unverified |
-
-### Transactions
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_movements` | `GET /employee/movements` | **Verified** |
-| `coverflex_get_operations` | `GET /employee/operations` (v1) or `GET /employee/v2/operations` (v2) | **Verified** |
-| `coverflex_get_operation` | `GET /employee/operations/:id` | Unverified |
-
-### Benefits
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_benefits` | `GET /employee/benefits` | **Verified** |
-| `coverflex_get_benefit` | `GET /employee/benefits/:id` | Unverified |
-| `coverflex_get_benefit_details` | `GET /employee/benefits/:id/details` | Unverified |
-| `coverflex_get_flex_plafond_summary` | `GET /employee/flexible-plafond/summary` | Unverified |
-| `coverflex_get_flex_plafond_periods` | `GET /employee/flexible-plafond/periods` | Unverified |
-| `coverflex_get_flex_plafond_breakdown` | `GET /employee/flexible-plafond/periods/:id/breakdown` | Unverified |
-
-### Meal Benefits
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_meal_settings` | `GET /employee/meal/settings` | Unverified |
-| `coverflex_get_meal_network` | `GET /employee/meal/network` | Unverified |
-
-### Reimbursements
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_reimbursements` | `GET /employee/reimbursements` | Unverified |
-| `coverflex_get_reimbursement` | `GET /employee/reimbursements/:id` | Unverified |
-
-### Orders & Vouchers
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_orders` | `GET /employee/orders` | Unverified |
-| `coverflex_get_order` | `GET /employee/orders/:id` | Unverified |
-| `coverflex_get_vouchers` | `GET /employee/vouchers` | Unverified |
-| `coverflex_get_voucher` | `GET /employee/vouchers/:id` | Unverified |
-
-### Insurance
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_insurance_policies` | `GET /employee/insurance/policies` | Unverified |
-| `coverflex_get_insurance_policy` | `GET /employee/insurance/policies/:id` | Unverified |
-| `coverflex_get_insurance_dependants` | `GET /employee/insurance/policies/:id/dependants` | Unverified |
-
-### Savings & Pension
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_savings` | `GET /employee/savings` | Unverified |
-| `coverflex_get_savings_account` | `GET /employee/savings/:id` | Unverified |
-| `coverflex_get_pension` | `GET /employee/pension` | Unverified |
-| `coverflex_get_pension_account` | `GET /employee/pension/:id` | Unverified |
-
-### FlexPay
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_flexpay_info` | `GET /employee/flexpay/info` | Unverified |
-
-### Marketplace & Discounts
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_marketplace` | `GET /employee/marketplace` | Unverified |
-| `coverflex_get_marketplace_categories` | `GET /employee/marketplace/categories` | Unverified |
-| `coverflex_get_discounts` | `GET /employee/discounts` | Unverified |
-| `coverflex_get_discount` | `GET /employee/discounts/:id` | Unverified |
-
-### Notifications & Documents
-
-| Tool Name | Endpoint | Status |
-|-----------|----------|--------|
-| `coverflex_get_notifications` | `GET /employee/notifications` | Unverified |
-| `coverflex_get_notification` | `GET /employee/notifications/:id` | Unverified |
-| `coverflex_get_documents` | `GET /employee/documents` | Unverified |
-| `coverflex_get_document` | `GET /employee/documents/:id` | Unverified |
-
-### Generic
-
-| Tool Name | Description | Status |
-|-----------|-------------|--------|
-| `coverflex_get` | Generic GET to any `/employee/*` endpoint | All |
-
-## API Details
-
-### Base URL
-```
-https://menhir-api.coverflex.com/api
-```
-
-### Required Headers
-- `Authorization: Bearer <token>`
-- `Content-Type: application/json`
-- `x-coverflex-version: 1.920.1` (web app version)
-- `x-coverflex-channel: web`
-- `x-coverflex-language: en` (or `pt`)
-- `x-coverflex-sca-token: <token>` (optional, for SCA operations)
-
-### Authentication Flow
-
-1. **Login**: `POST /employee/sessions` with `{email, password, user_agent_token?}`
-   - 201: Returns `{token, refresh_token}` → authenticated
-   - 202: Returns `{otp_channel, phone_last_digits}` → OTP required
-
-2. **OTP**: `POST /employee/sessions` with `{email, password, otp, otp_channel}`
-   - 201: Returns `{token, refresh_token}` → authenticated
-
-3. **Trust**: `POST /employee/sessions/trust-user-agent` (after auth)
-   - 201: Returns `{user_agent_token}` → save for future logins
-
-4. **Refresh**: `POST /employee/sessions/renew` with refresh token as bearer
-   - 201: Returns `{token, refresh_token}` → new access token
-
-5. **Logout**: `DELETE /employee/sessions`
-
-### Token Lifetimes
-- Access token: ~30 minutes
-- Refresh token: ~7 days
-- User-agent token: ~90 days
-
-### Strong Customer Authentication (SCA)
-
-When an endpoint requires SCA, it returns:
-- **401** status
-- `WWW-Authenticate: SCA claim=...` header
-- Body: `{operation_id, otp_channel, send_to}`
-
-**Phase 1 behavior**: SCA-protected operations throw `CoverflexSCARequiredError` and are not supported yet.
-
-## Development
-
-### Build
+## Tests
 
 ```bash
-npm run build        # Compile TypeScript
-npm run dev          # Watch mode
-npm run typecheck    # Type checking only
-```
-
-### Lint
-
-```bash
+npm test
+npm run typecheck
 npm run lint
 ```
 
-### Test
-
-```bash
-npm test             # Run tests
-npm run test:watch   # Watch mode
-```
-
-Tests use [Vitest](https://vitest.dev/) with [MSW](https://mswjs.io/) for HTTP mocking. No real API calls are made.
-
-## Security Considerations
-
-1. **Credentials**: Never commit `COVERFLEX_EMAIL`, `COVERFLEX_PASSWORD`, or token files
-2. **Token Storage**: The default token file (`.coverflex-tokens.json`) is created with `0600` permissions
-3. **PAN/CVV/PIN**: This server **does not** expose card PAN, CVV, or PIN retrieval endpoints
-4. **Read-Only**: Phase 1 is strictly read-only; no POST/PUT/DELETE tools (except auth)
-5. **SCA**: Phase 1 does not support SCA-protected operations (e.g., transfers, reimbursement submission)
-6. **Unverified Endpoints**: Many endpoints are extracted from the web app bundle but not confirmed working
-
-## Roadmap (Phase 2)
-
-- [ ] **Write Tools**: Reimbursement submission with invoice upload
-- [ ] **SCA Support**: OTP flow for write operations
-- [ ] **Streamable HTTP Transport**: Add HTTP transport alongside stdio
-- [ ] **Endpoint Verification**: Test unverified endpoints with real accounts
-- [ ] **Enhanced Error Handling**: Better error messages and retry logic
-- [ ] **Webhook Support**: Real-time balance/transaction updates
-
-## References
-
-### Official Resources
-- [Coverflex Website](https://www.coverflex.com/)
-- Employee Portal: https://my.coverflex.com
-- Employer Portal: https://people.coverflex.com (out of scope)
-
-### Open-Source Clients
-- [tembleking/coverflex-mcp](https://github.com/tembleking/coverflex-mcp) (Go, 7 tools)
-- [netsoft-ruidias/ha-custom-component-coverflex](https://github.com/netsoft-ruidias/ha-custom-component-coverflex) (Python, Home Assistant)
-- [gmcabrita/coverflex-meal-budget-ios-widget](https://github.com/gmcabrita/coverflex-meal-budget-ios-widget) (Swift, iOS)
-- [ilbonte/coverflex-downloader](https://github.com/ilbonte/coverflex-downloader) (Python)
-- [frederico-apolonia/coverflex-sure-sync](https://github.com/frederico-apolonia/coverflex-sure-sync) (TypeScript)
-
-## License
-
-MIT
-
-## Contributing
-
-Contributions welcome! Please:
-- Add tests for new features
-- Keep phase 1 read-only
-- Document unverified endpoints clearly
-- Follow existing code style
-
-## Disclaimer
-
-This is an **unofficial** client for Coverflex. It is not affiliated with, endorsed by, or supported by Coverflex or DareData Engineering. Use at your own risk. The API is reverse-engineered from the public web app and may change without notice.
+HTTP is mocked with MSW. The suite covers login and refresh, the reimbursement multipart sequence, SCA challenge then OTP then replay, dry-run versus confirm, and a check that every non-GET source row is a tool or an exclusion.

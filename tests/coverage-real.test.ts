@@ -33,9 +33,11 @@ describe('Complete API Coverage from Source', () => {
     const reasons = parsedEndpoints.excluded_by_reason;
     expect(reasons).toHaveProperty('pre-hire-offer-flow');
     
-    // All excluded should be candidate endpoints (card secrets are POST, not GET)
-    const candidateExcluded = excluded.filter((e: any) => e.path.startsWith('/candidate/'));
-    expect(candidateExcluded.length).toBe(excluded.length);
+    const allowed = excluded.every((entry: { path: string }) =>
+      entry.path.startsWith('/candidate/') ||
+      entry.path.includes('/pin/')
+    );
+    expect(allowed).toBe(true);
   });
 
   it('should have correct mappable count', () => {
@@ -116,9 +118,10 @@ describe('Complete API Coverage from Source', () => {
     for (const ep of parsedEndpoints.endpoints) {
       if (ep.excluded) {
         // Verify exclusion is valid
-        if (!ep.path.startsWith('/candidate/') && 
-            !ep.path.includes('sensitive-details') && 
-            !ep.path.includes('sensitive-pin')) {
+        if (!ep.path.startsWith('/candidate/') &&
+            !ep.path.includes('sensitive-details') &&
+            !ep.path.includes('sensitive-pin') &&
+            !ep.path.includes('/pin/')) {
           wronglyExcluded.push(`${ep.path} excluded as ${ep.excluded}`);
         }
       } else if (!ep.isRead) {
@@ -137,13 +140,10 @@ describe('Complete API Coverage from Source', () => {
     }
   });
 
-  it('should load the index.ts which reads from parsed-endpoints.json', async () => {
-    const indexContent = readFileSync(
-      resolve(__dirname, '../src/index.ts'),
-      'utf-8'
-    );
-    expect(indexContent).toContain('parsed-endpoints.json');
-    expect(indexContent).toContain('parsedEndpoints');
+  it('loads read tools from the parsed source inventory', () => {
+    const registry = readFileSync(resolve(__dirname, '../src/write/registry.ts'), 'utf-8');
+    expect(registry).toContain('parsed-endpoints.json');
+    expect(registry).toContain('buildToolDefinitions');
   });
 
   it('should not have any invented endpoints', () => {
