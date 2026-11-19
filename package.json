@@ -1,0 +1,44 @@
+{
+  "name": "coverflex-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for Coverflex employee benefits platform (read-only tools)",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "coverflex-mcp-server": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint src --ext .ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "coverflex",
+    "benefits",
+    "portugal"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.6",
+    "@typescript-eslint/eslint-plugin": "^8.15.0",
+    "@typescript-eslint/parser": "^8.15.0",
+    "eslint": "^9.15.0",
+    "globals": "^17.14.0",
+    "msw": "^2.6.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.6"
+  }
+}
