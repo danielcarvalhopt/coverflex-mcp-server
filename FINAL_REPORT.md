@@ -1,8 +1,40 @@
-# Coverflex MCP — write tools
+# Coverflex MCP
 
 Repository: https://cursor.com/codebase/the-user/tmp-942d18cad2a13de8
 
-No request in this change was sent to the live Coverflex API. Request shapes come from `docs/source/write_spec.json`.
+## Live test (PT employee)
+
+58 of 116 read tools returned a successful response. The rest of this section is what that pass showed and what the server does about it.
+
+Confirmed shapes:
+
+- `POST /employee/sessions` 201 is `{token, refresh_token}`. 202 is `{otp_channel, phone_last_digits}` (seen as `sms` / `000`).
+- `POST /employee/sessions/trust-user-agent` 201 is `{token, refresh_token, user_agent_token}`. The server saves all three.
+- `GET /employee/movements/history` can return 401 SCA with claim `transaction_history` and `otp_channel: sms`. The tool result includes `action`, `otp_channel`, `operation_id`, `send_to`, and `http_status`.
+- `GET /employee/operations/:id` wraps `{operation:{...}}`. `GET /v2/employee/operations/:id` is the operation at the top level.
+- `GET /employee/:userId` returns `{employee:{...}}`. `userId` is `accounts[].id`, `card.owner_id`, and `pocket.owner_id`.
+- Reimbursement order detail is `GET /employee/orders/reimbursements/:category/:id`. `GET /employee/orders/technology/:id` 404s. `GET /employee/orders/:category` 404s for `technology` and works for `retirement-investment`.
+- `GET /employee/welfare/allocations/count` needs `?status=pending_invoice`. `GET /v2/employee/cms/query` needs `query` (GROQ), `actor`, `language` (for example `pt-PT`), and `market` (for example `pt`).
+
+Auth behavior after the live pass:
+
+- A 202 stops the tool. The result is `otp_required` with the channel and the last digits, and it names `coverflex_submit_otp`.
+- `coverflex_submit_otp` posts `{email, password, otp}` even when this process never logged in. It does not call login first, because that would send another SMS and invalidate the code. After 201 it trusts the user agent.
+- Automatic login runs at most once per process. A failed refresh reports `session expired, OTP may be required` and does not log in again.
+- A plain 401 with an empty body and no `WWW-Authenticate` (seen on `/employee/charges` while the same token worked elsewhere) is returned as status 401 after one refresh. It does not start a login.
+
+Tool errors now include the HTTP status and the parsed body. Every GET tool takes an optional `query` object.
+
+Kept, with `unverified: returned 404 in live test (PT account)`:
+
+- `/employee/compensation`
+- `/employee/credits/config/auto-recharge`
+- `/employee/salary/ewa/requests`
+- `/employee/flexible-benefits/benefits/:slug/summary`
+
+`/employee/card/apple-wallet-extension-token` and `/employee/card/time-based-otp` are marked mobile-app only. The live pass returned 400 (device parameters). Germany-specific tools were already labeled.
+
+Write request shapes still come from `docs/source/write_spec.json`. The live pass did not exercise writes.
 
 ## Counts
 
@@ -30,10 +62,11 @@ Candidate POST paths are not in the 120-row spec. They are excluded as pre-hire 
 - Unknown method or unused constants, including `/employee/sca/send-otp`
 - All `/candidate/*` writes
 
-## Needs a live check
+## Still unchecked on the live API
 
-- Login and renew status codes and token field names. This server still accepts the earlier open-source shape (`201`, `token`, `refresh_token`). The bundle notes an axios `{data:{access_token, refresh_token}}` wrapper.
+- Renew's response body. Login's 201 shape is confirmed. The bundle also mentions an axios `{data:{access_token, refresh_token}}` wrapper, which this server does not unwrap.
+- Writes, including the reimbursement multipart flow, `pending_orders`, and the approval email.
 - The 10MB upload limit is a local guard, not a bundle value.
 - Idempotency keys are sent. They are not regenerated after a non-409 4xx.
 - Pending SCA operations expire after 10 minutes. The web app keeps SCA tokens until logout.
-- Real category slugs, `pending_orders`, and invoice approval email are outside what the bundle can prove.
+- The other 58 read tools that did not succeed in the PT pass, beyond the four 404s and two mobile-only calls called out above. Many of those are Germany, Italy, or empty-account paths.

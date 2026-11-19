@@ -28,6 +28,8 @@ export interface OTPRequest {
 }
 
 export interface TrustUserAgentResponse {
+  token?: string;
+  refresh_token?: string;
   user_agent_token: string;
 }
 

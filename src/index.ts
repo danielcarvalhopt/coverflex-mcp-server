@@ -5,8 +5,9 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { CoverflexClient } from './api/client.js';
+import { CoverflexAPIError, CoverflexClient, CoverflexOTPRequiredError } from './api/client.js';
 import { buildToolDefinitions, dispatchTool } from './write/registry.js';
+import { apiFailure, otpRequiredResult } from './write/results.js';
 import { writesEnabled } from './write/safety.js';
 
 const server = new Server(
@@ -53,9 +54,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       ...(failed ? { isError: true } : {}),
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error occurred';
+    const payload = error instanceof CoverflexOTPRequiredError
+      ? otpRequiredResult(error)
+      : error instanceof CoverflexAPIError
+        ? apiFailure(error)
+        : { ok: false, error: error instanceof Error ? error.message : 'Unknown error occurred' };
     return {
-      content: [{ type: 'text' as const, text: JSON.stringify({ ok: false, error: message }, null, 2) }],
+      content: [{ type: 'text' as const, text: JSON.stringify(payload, null, 2) }],
       isError: true,
     };
   }

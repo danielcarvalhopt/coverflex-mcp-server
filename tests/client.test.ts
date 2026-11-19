@@ -88,18 +88,29 @@ describe('CoverflexClient', () => {
   });
 
   describe('submitOTP', () => {
-    it('should submit OTP successfully after 202 login', async () => {
+    it('should submit OTP successfully after 202 login and trust the user agent', async () => {
       server.use(
         http.post(`${BASE_URL}/employee/sessions`, async ({ request }) => {
-          const body = await request.json() as { otp?: string };
+          const body = await request.json() as { otp?: string; otp_channel?: string };
           if (!body.otp) {
             return HttpResponse.json(
               { otp_channel: 'sms', phone_last_digits: '1234' },
               { status: 202 }
             );
           }
+          expect(body.otp_channel).toBeUndefined();
           return HttpResponse.json(
             { token: 'access_token_otp', refresh_token: 'refresh_token_otp' },
+            { status: 201 }
+          );
+        }),
+        http.post(`${BASE_URL}/employee/sessions/trust-user-agent`, () => {
+          return HttpResponse.json(
+            {
+              token: 'trusted_access',
+              refresh_token: 'trusted_refresh',
+              user_agent_token: 'ua_after_otp',
+            },
             { status: 201 }
           );
         })
@@ -110,12 +121,37 @@ describe('CoverflexClient', () => {
 
       expect(client.isAuthenticated()).toBe(true);
       expect(client.getPendingOTP()).toBeNull();
+      const savedTokens = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
+      expect(savedTokens.token).toBe('trusted_access');
+      expect(savedTokens.refresh_token).toBe('trusted_refresh');
+      expect(savedTokens.user_agent_token).toBe('ua_after_otp');
     });
 
-    it('should throw error if no pending OTP', async () => {
-      await expect(client.submitOTP('123456')).rejects.toThrow(
-        'No pending OTP. Call login() first.'
+    it('posts email, password, and otp without a prior login in this process', async () => {
+      let body: Record<string, unknown> = {};
+      server.use(
+        http.post(`${BASE_URL}/employee/sessions`, async ({ request }) => {
+          body = await request.json() as Record<string, unknown>;
+          return HttpResponse.json(
+            { token: 'access_token_otp', refresh_token: 'refresh_token_otp' },
+            { status: 201 }
+          );
+        }),
+        http.post(`${BASE_URL}/employee/sessions/trust-user-agent`, () => {
+          return HttpResponse.json(
+            { token: 'trusted_access', refresh_token: 'trusted_refresh', user_agent_token: 'ua' },
+            { status: 201 }
+          );
+        })
       );
+
+      await client.submitOTP('654321');
+      expect(body).toEqual({
+        email: 'test@example.com',
+        password: 'password123',
+        otp: '654321',
+      });
+      expect(client.isAuthenticated()).toBe(true);
     });
   });
 
@@ -141,6 +177,35 @@ describe('CoverflexClient', () => {
 
       const savedTokens = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
       expect(savedTokens.user_agent_token).toBe('ua_token_789');
+      expect(savedTokens.token).toBe('access_token_123');
+      expect(savedTokens.refresh_token).toBe('refresh_token_456');
+    });
+
+    it('replaces the session tokens when trust-user-agent returns a new pair', async () => {
+      server.use(
+        http.post(`${BASE_URL}/employee/sessions`, () => {
+          return HttpResponse.json(
+            { token: 'access_token_123', refresh_token: 'refresh_token_456' },
+            { status: 201 }
+          );
+        }),
+        http.post(`${BASE_URL}/employee/sessions/trust-user-agent`, () => {
+          return HttpResponse.json(
+            { token: 'rotated', refresh_token: 'rotated_refresh', user_agent_token: 'ua_token_789' },
+            { status: 201 }
+          );
+        })
+      );
+
+      await client.login();
+      await client.trustUserAgent();
+
+      const savedTokens = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
+      expect(savedTokens).toEqual({
+        token: 'rotated',
+        refresh_token: 'rotated_refresh',
+        user_agent_token: 'ua_token_789',
+      });
     });
   });
 

@@ -1,10 +1,10 @@
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { CoverflexSCARequiredError, type CoverflexClient } from '../api/client.js';
+import { type CoverflexClient } from '../api/client.js';
 import { executeWrite } from './execute.js';
 import { submitReimbursement } from './reimbursement.js';
-import { scaResult } from './results.js';
+import { toolFailure } from './results.js';
 import { describeFields, planBody } from './schema.js';
 import {
   isDestructive,
@@ -86,6 +86,76 @@ function countrySuffix(entry: { category?: string; path: string; countrySpecific
   return '';
 }
 
+const QUERY_NOTES: Record<string, string> = {
+  '/employee/movements': 'Query keys in the bundle: pocket_id, page, per_page, pagination (no), filters[movement_from], filters[movement_to], filters[subcategory_in][], filters[subcategory_not_in][], filters[pockets_in].',
+  '/employee/operations': 'Query keys in the bundle: page, per_page, pagination, usage (all), filters[type], filters[category], filters[category_not_in], filters[executed_from], filters[executed_to], filters[pocket_id_in], filters[source_id_in], filters[budget_id].',
+  '/v2/employee/operations': 'Query keys in the bundle: results_per_page, filters[source_id], filters[product_spec_id], filters[usage_spec_id], filters[inserted_from], filters[inserted_to].',
+  '/employee/establishments': 'Query keys in the bundle: filters[type_slug], filters[name].',
+  '/employee/reimbursements/reimbursable-items': 'Query keys in the bundle: pagination (no), type (category slug), filters[name]. Used for retirement-investment.',
+  '/employee/pension-funds': 'Query keys in the bundle: filters[search].',
+  '/employee/savings': 'Query keys in the bundle: format, month, year.',
+  '/employee/compensation/spending-breakdown': 'Query keys in the bundle: filters.',
+  '/v2/employee/products': 'Query keys in the bundle: product_group_id.',
+  '/employee/discounts': 'Query keys in the bundle: pagination (no).',
+  '/employee/salary/ewa/calendar': 'Query keys in the bundle: frequency.',
+  '/v2/employee/forms/:id': 'Query keys in the bundle: product_id, usage_id.',
+  '/employee/welfare/allocations/count': 'The web app calls this with status=pending_invoice.',
+  '/v2/employee/cms/query': 'The web app sends query (a GROQ string), actor, language (for example pt-PT), and market (for example pt).',
+};
+
+const PT_LIVE_404 = new Set([
+  '/employee/compensation',
+  '/employee/credits/config/auto-recharge',
+  '/employee/salary/ewa/requests',
+  '/employee/flexible-benefits/benefits/:slug/summary',
+]);
+
+const MOBILE_ONLY = new Set([
+  '/employee/card/apple-wallet-extension-token',
+  '/employee/card/time-based-otp',
+]);
+
+function readDescription(endpoint: ReadEndpoint): string {
+  const verified = endpoint.confidence === 'verified' ? 'VERIFIED' : 'UNVERIFIED';
+  const notes: string[] = [`${endpoint.key} (${verified})${countrySuffix(endpoint)}`];
+  notes.push('Optional query object: string, number, and boolean values are passed through as the query string.');
+  const queryNote = QUERY_NOTES[endpoint.path];
+  if (queryNote) notes.push(queryNote);
+  if (endpoint.path === '/employee/orders/:category/:id') {
+    notes.push('Reimbursement orders 404 on this path. Use coverflex_get_employee_orders_reimbursements_category_id (GET /employee/orders/reimbursements/:category/:id), which returns 200 for those orders. A slug such as technology is a reimbursement category, not an orders category.');
+  }
+  if (endpoint.path === '/employee/orders/:category') {
+    notes.push('GET /employee/orders/:category 404s for technology and works for retirement-investment. Reimbursement categories are not orders categories.');
+  }
+  if (endpoint.path === '/employee/operations/:id') {
+    notes.push('Response wraps the record as {operation:{...}}.');
+  }
+  if (endpoint.path === '/v2/employee/operations/:id') {
+    notes.push('Response is the operation object at the top level, not wrapped in {operation}.');
+  }
+  if (endpoint.path === '/employee/:userId') {
+    notes.push('Response is {employee:{...}}. userId is accounts[].id, and the same value as card.owner_id and pocket.owner_id.');
+  }
+  if (PT_LIVE_404.has(endpoint.path)) {
+    notes.push('unverified: returned 404 in live test (PT account)');
+  }
+  if (MOBILE_ONLY.has(endpoint.path)) {
+    notes.push('mobile-app only: live test returned 400 because these need device parameters the web session does not send.');
+  }
+  return notes.join(' ');
+}
+
+function asQuery(value: unknown): Record<string, string | number | boolean | undefined> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const query: Record<string, string | number | boolean | undefined> = {};
+  for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof inner === 'string' || typeof inner === 'number' || typeof inner === 'boolean') {
+      query[key] = inner;
+    }
+  }
+  return query;
+}
+
 function readTools(): ToolDefinition[] {
   const parsed = JSON.parse(readFileSync(
     join(dirname(fileURLToPath(import.meta.url)), '../../docs/parsed-endpoints.json'),
@@ -100,12 +170,14 @@ function readTools(): ToolDefinition[] {
       for (const param of params) {
         properties[param] = { type: 'string', description: `Path parameter ${param}` };
       }
-      const verified = endpoint.confidence === 'verified' ? 'VERIFIED' : 'UNVERIFIED';
-      let description = `${endpoint.key} (${verified})`;
-      description += countrySuffix(endpoint);
+      properties.query = {
+        type: 'object',
+        description: 'Optional query string. Values must be strings, numbers, or booleans. Nested filter keys are literal, for example "filters[name]".',
+        additionalProperties: true,
+      };
       return {
         name: readToolName(endpoint.path),
-        description,
+        description: readDescription(endpoint),
         annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
         inputSchema: {
           type: 'object' as const,
@@ -316,8 +388,12 @@ export async function dispatchTool(
   if (name === 'coverflex_submit_otp') {
     const otp = args.otp;
     if (typeof otp !== 'string' || otp.length === 0) return { ok: false, error: 'otp is required' };
-    await client.submitOTP(otp);
-    return { ok: true, data: { submitted: true } };
+    try {
+      await client.submitOTP(otp);
+      return { ok: true, data: { submitted: true, user_agent_trusted: true } };
+    } catch (error) {
+      return toolFailure(error);
+    }
   }
 
   if (name === 'coverflex_sca_submit_otp') {
@@ -327,9 +403,7 @@ export async function dispatchTool(
       const data = await client.submitScaOtp(otp, typeof args.operation_id === 'string' ? args.operation_id : undefined);
       return { ok: true, data };
     } catch (error) {
-      if (error instanceof CoverflexSCARequiredError) return scaResult(error);
-      if (error instanceof Error) return { ok: false, error: error.message };
-      throw error;
+      return toolFailure(error);
     }
   }
 
@@ -351,11 +425,9 @@ export async function dispatchTool(
       path = path.replace(`:${param}`, encodeURIComponent(value));
     }
     try {
-      return { ok: true, data: await client.get(path) };
+      return { ok: true, data: await client.get(path, asQuery(args.query)) };
     } catch (error) {
-      if (error instanceof CoverflexSCARequiredError) return scaResult(error);
-      if (error instanceof Error) return { ok: false, error: error.message };
-      throw error;
+      return toolFailure(error);
     }
   }
 

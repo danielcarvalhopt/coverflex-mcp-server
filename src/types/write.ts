@@ -23,6 +23,11 @@ export interface NeedsConfirmationResult {
 export interface ToolFailure {
   ok: false;
   error: string;
+  status?: number;
+  body?: unknown;
+  otp_required?: boolean;
+  otp_channel?: string;
+  phone_last_digits?: string;
 }
 
 export interface ToolSuccess {

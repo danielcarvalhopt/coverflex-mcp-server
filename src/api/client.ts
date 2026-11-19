@@ -18,6 +18,20 @@ export interface CoverflexClientConfig {
   language?: string;
 }
 
+export class CoverflexOTPRequiredError extends Error {
+  public otp_channel: string;
+  public phone_last_digits: string;
+
+  constructor(otpChannel: string, phoneLastDigits: string) {
+    super(
+      `OTP is required via ${otpChannel || 'sms'} (phone ending ${phoneLastDigits || 'unknown'}). Call coverflex_submit_otp with {otp}. Do not start another login: each new login request invalidates the previous code. The SMS can arrive late and the code expires.`
+    );
+    this.name = 'CoverflexOTPRequiredError';
+    this.otp_channel = otpChannel;
+    this.phone_last_digits = phoneLastDigits;
+  }
+}
+
 export class CoverflexAPIError extends Error {
   public statusCode: number;
   public response?: unknown;
@@ -112,6 +126,9 @@ export class CoverflexClient {
   private language: string;
   private tokens: AuthTokens | null = null;
   private pendingOTP: LoginResponse202 | null = null;
+  /** Automatic login runs at most once per process so a 202 cannot send a second SMS. */
+  private automaticLoginStarted = false;
+  private sessionExpired = false;
   private scaTokens = new Map<string, string>();
   private pendingSca = new Map<string, PendingScaOperation>();
   private readonly scaTtlMs = 10 * 60 * 1000;
@@ -126,11 +143,19 @@ export class CoverflexClient {
     this.language = config.language || 'en';
   }
 
-  async initialize(): Promise<void> {
+  async initialize(): Promise<'success' | 'otp_required'> {
     await this.loadTokens();
-    if (!this.tokens) {
-      await this.login();
+    if (this.tokens?.token) return 'success';
+    if (this.pendingOTP) return 'otp_required';
+    if (this.automaticLoginStarted || this.sessionExpired) {
+      throw new CoverflexAPIError(
+        'session expired, OTP may be required. No new login was started, so no extra SMS was sent. Call coverflex_submit_otp with the latest code.',
+        401,
+        null
+      );
     }
+    this.automaticLoginStarted = true;
+    return this.login();
   }
 
   private async loadTokens(): Promise<void> {
@@ -216,15 +241,11 @@ export class CoverflexClient {
   }
 
   async submitOTP(otp: string): Promise<void> {
-    if (!this.pendingOTP) {
-      throw new Error('No pending OTP. Call login() first.');
-    }
-
+    await this.loadTokens();
     const payload = {
       email: this.email,
       password: this.password,
       otp,
-      otp_channel: this.pendingOTP.otp_channel,
     };
 
     const response = await fetch(`${this.baseUrl}/employee/sessions`, {
@@ -241,13 +262,16 @@ export class CoverflexClient {
         user_agent_token: this.tokens?.user_agent_token,
       });
       this.pendingOTP = null;
+      this.sessionExpired = false;
+      await this.trustUserAgent();
       return;
     }
 
+    const failure = await this.readBody(response);
     throw new CoverflexAPIError(
       `OTP submission failed with status ${response.status}`,
       response.status,
-      await response.text()
+      failure
     );
   }
 
@@ -268,7 +292,8 @@ export class CoverflexClient {
     if (response.status === 201) {
       const data = await response.json() as TrustUserAgentResponse;
       await this.saveTokens({
-        ...this.tokens!,
+        token: data.token || this.tokens!.token,
+        refresh_token: data.refresh_token || this.tokens!.refresh_token,
         user_agent_token: data.user_agent_token,
       });
       return;
@@ -283,7 +308,12 @@ export class CoverflexClient {
 
   private async refreshToken(): Promise<void> {
     if (!this.tokens?.refresh_token) {
-      throw new Error('No refresh token available');
+      this.sessionExpired = true;
+      throw new CoverflexAPIError(
+        'session expired, OTP may be required',
+        401,
+        { reason: 'no_refresh_token' }
+      );
     }
 
     const response = await fetch(`${this.baseUrl}/employee/sessions/renew`, {
@@ -305,8 +335,13 @@ export class CoverflexClient {
       return;
     }
 
-    this.tokens = null;
-    await this.login();
+    const failure = await this.readBody(response);
+    this.sessionExpired = true;
+    throw new CoverflexAPIError(
+      'session expired, OTP may be required',
+      response.status,
+      failure
+    );
   }
 
   async request<T>(
@@ -326,7 +361,20 @@ export class CoverflexClient {
    */
   async call<T>(spec: OutboundRequest, retried = false): Promise<T> {
     if (!this.tokens?.token) {
-      await this.initialize();
+      const auth = await this.initialize();
+      if (auth === 'otp_required' || !this.tokens?.token) {
+        throw new CoverflexOTPRequiredError(
+          this.pendingOTP?.otp_channel || '',
+          this.pendingOTP?.phone_last_digits || ''
+        );
+      }
+    }
+    if (this.sessionExpired && !retried) {
+      throw new CoverflexAPIError(
+        'session expired, OTP may be required',
+        401,
+        null
+      );
     }
 
     const response = await this.executeFetch(spec);
@@ -336,14 +384,15 @@ export class CoverflexClient {
       throw this.rememberSca(spec, sca);
     }
 
-    if (response.status === 401 && !retried) {
+    if (response.status === 401 && !retried && this.tokens?.refresh_token && !this.sessionExpired) {
       await this.refreshToken();
       return this.call<T>(spec, true);
     }
 
     if (!response.ok) {
+      const rendered = data === null || data === undefined ? '' : ` ${JSON.stringify(data)}`;
       throw new CoverflexAPIError(
-        `Request failed: ${spec.method} ${spec.path}`,
+        `Request failed: ${spec.method} ${spec.path} (${response.status})${rendered}`,
         response.status,
         data
       );
@@ -402,8 +451,8 @@ export class CoverflexClient {
     });
   }
 
-  async get<T>(path: string): Promise<T> {
-    return this.call<T>({ method: 'GET', path });
+  async get<T>(path: string, query?: OutboundRequest['query']): Promise<T> {
+    return this.call<T>({ method: 'GET', path, query });
   }
 
   private async executeFetch(spec: OutboundRequest): Promise<Response> {

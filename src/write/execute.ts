@@ -13,7 +13,7 @@ import {
   uploadReimbursementFiles,
   type PutReimbursementInput,
 } from './reimbursement.js';
-import { scaResult } from './results.js';
+import { apiFailure, scaResult } from './results.js';
 import { confirmed, dryRun, moneyWarning, normalizeApiPath } from './safety.js';
 import { planBody } from './schema.js';
 import { pathParamNames, type WriteSpecEntry } from './spec.js';
@@ -73,10 +73,10 @@ async function send(
   } catch (error) {
     if (error instanceof CoverflexSCARequiredError) return scaResult(error);
     if (error instanceof CoverflexAPIError) {
-      return {
-        ok: false,
-        error: `${entry.method} ${path} failed (${error.statusCode}): ${JSON.stringify(error.response)}`,
-      };
+      return apiFailure(
+        error,
+        `${entry.method} ${path} failed (${error.statusCode}): ${JSON.stringify(error.response)}`
+      );
     }
     throw error;
   }

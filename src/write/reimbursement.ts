@@ -7,7 +7,7 @@ import {
   type FormFilePart,
 } from '../api/client.js';
 import type { NeedsConfirmationResult, ScaRequiredResult, ToolFailure, ToolSuccess } from '../types/write.js';
-import { scaResult } from './results.js';
+import { apiFailure, scaResult } from './results.js';
 import {
   InputError,
   assertDateNotFuture,
@@ -204,7 +204,7 @@ export async function submitReimbursement(
     } catch (error) {
       if (error instanceof CoverflexSCARequiredError) return scaResult(error);
       if (error instanceof CoverflexAPIError) {
-        return { ok: false, error: `Invoice upload failed (${error.statusCode}): ${JSON.stringify(error.response)}` };
+        return apiFailure(error, `Invoice upload failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
       }
       throw error;
     }
@@ -254,7 +254,7 @@ export async function submitReimbursement(
       };
     }
     if (error instanceof CoverflexAPIError) {
-      return { ok: false, error: `Reimbursement update failed (${error.statusCode}): ${JSON.stringify(error.response)}` };
+      return apiFailure(error, `Reimbursement update failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
     }
     throw error;
   }
@@ -283,7 +283,7 @@ export async function cancelReimbursement(
   } catch (error) {
     if (error instanceof CoverflexSCARequiredError) return scaResult(error);
     if (error instanceof CoverflexAPIError) {
-      return { ok: false, error: `Cancel failed (${error.statusCode}): ${JSON.stringify(error.response)}` };
+      return apiFailure(error, `Cancel failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
     }
     throw error;
   }
@@ -326,7 +326,7 @@ export async function uploadReimbursementFiles(
   } catch (error) {
     if (error instanceof CoverflexSCARequiredError) return scaResult(error);
     if (error instanceof CoverflexAPIError) {
-      return { ok: false, error: `Invoice upload failed (${error.statusCode}): ${JSON.stringify(error.response)}` };
+      return apiFailure(error, `Invoice upload failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
     }
     throw error;
   }
@@ -431,7 +431,7 @@ export async function putReimbursement(
       };
     }
     if (error instanceof CoverflexAPIError) {
-      return { ok: false, error: `Reimbursement update failed (${error.statusCode}): ${JSON.stringify(error.response)}` };
+      return apiFailure(error, `Reimbursement update failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
     }
     throw error;
   }

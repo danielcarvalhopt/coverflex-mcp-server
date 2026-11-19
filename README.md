@@ -2,7 +2,7 @@
 
 TypeScript [MCP](https://modelcontextprotocol.io) server for the Coverflex employee API (`https://menhir-api.coverflex.com/api`). Read tools are on by default. Write tools stay off until you set `COVERFLEX_ENABLE_WRITES=true`.
 
-Paths come from the Coverflex web bundle inventory in `docs/source/`. `COVERAGE.md` is generated from that inventory. Nothing in this server was checked against the live API.
+Paths come from the Coverflex web bundle inventory in `docs/source/`. `COVERAGE.md` is generated from that inventory. A live pass against a PT employee account returned 58 of 116 read tools. `FINAL_REPORT.md` records what that pass confirmed and which paths stayed unverified.
 
 ## Run
 
@@ -31,7 +31,31 @@ npm run build
 }
 ```
 
-The token file is written with mode `0600`. Login is `POST /employee/sessions`. A 202 means an SMS or email code is required: call `coverflex_submit_otp` with `{ "otp": "123456" }`. After that, `POST /employee/sessions/trust-user-agent` stores a user-agent token for later logins.
+The token file is written with mode `0600`.
+
+## First login
+
+Login is `POST /employee/sessions`. A 201 returns `{ "token", "refresh_token" }`. A 202 returns `{ "otp_channel": "sms", "phone_last_digits": "000" }` and the tool result stops there:
+
+```json
+{
+  "ok": false,
+  "otp_required": true,
+  "otp_channel": "sms",
+  "phone_last_digits": "000",
+  "error": "OTP is required via sms (phone ending 000). Call coverflex_submit_otp with {otp}."
+}
+```
+
+Call `coverflex_submit_otp` with `{ "otp": "123456" }`. That posts `{ "email", "password", "otp" }` directly. It does not start another login, so it does not send a second SMS. The SMS can arrive late, and the code expires. Each new login request invalidates the previous code, so do not retry the original tool while you are waiting for the SMS. This process sends that automatic login at most once. If the refresh token later fails, the tool reports `session expired, OTP may be required` and does not log in again.
+
+A successful OTP is followed by `POST /employee/sessions/trust-user-agent`. The live 201 body is `{ "token", "refresh_token", "user_agent_token" }`. All three are saved, and later logins send `user_agent_token`.
+
+## Errors and query strings
+
+Failed calls include the HTTP status and the parsed body (`status`, `body`, and the same details in `error`). A 401 that is not an SCA challenge, including one that remains after a successful refresh, is returned as that error. It does not start a new login.
+
+Every GET tool accepts an optional `query` object of strings, numbers, and booleans. Filter keys are literal, for example `{ "filters[name]": "pharmacy", "page": 1 }`. Descriptions name the query keys the bundle uses. `/employee/welfare/allocations/count` needs `status=pending_invoice`. `/v2/employee/cms/query` needs `query` (GROQ), `actor`, `language` (for example `pt-PT`), and `market` (for example `pt`).
 
 ## Reads
 
