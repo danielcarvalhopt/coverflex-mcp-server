@@ -1,0 +1,3429 @@
+[
+ {
+  "id": "PUT_DE_POSTAL_CODE_ZONE.ROOT",
+  "category": "Alemanha (DE)",
+  "key": "DE_POSTAL_CODE_ZONE.ROOT",
+  "method": "PUT",
+  "path": "/v2/employee/de/postal-code-zone",
+  "content_type": "application/json",
+  "web_function": "updatePostalCodeZone",
+  "body": [
+   {
+    "name": "option",
+    "type": "'office' or 'custom'",
+    "required": true
+   },
+   {
+    "name": "address_id",
+    "type": "string",
+    "required": false,
+    "notes": "required when option='office'"
+   },
+   {
+    "name": "postal_code",
+    "type": "string",
+    "required": false,
+    "notes": "required when option='custom'"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{current:{period 'YYYY-MM', postal_code, zone{code,name}, adjacent_zones[], option, address_id?, city?}, next?}",
+  "evidence": {
+   "offset": 5124688,
+   "snippet": "menhirClient.put(o.DE_POSTAL_CODE_ZONE_ENDPOINTS.ROOT,(0,n.transformUpdatePostalCodeZonePayload)(s)).then(n.transformPostalCodeZoneResponse)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.ACCOUNTS.SWITCH",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.ACCOUNTS.SWITCH",
+  "method": "POST",
+  "path": "/employee/accounts/switch",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "company_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7788315,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.ACCOUNTS.SWITCH,{company_id:c})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SESSIONS.SIGNUP",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SESSIONS.SIGNUP",
+  "method": "POST",
+  "path": "/employee/registration",
+  "content_type": "application/json",
+  "web_function": "AuthService validateInvitation/signUp/setupPhone/confirmSignUp",
+  "body": [
+   {
+    "name": "registration.invitation_code",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "registration.password",
+    "type": "string",
+    "required": false,
+    "notes": "signUp step"
+   },
+   {
+    "name": "registration.phone_number",
+    "type": "string",
+    "required": false,
+    "notes": "setupPhone step"
+   },
+   {
+    "name": "registration.otp",
+    "type": "string",
+    "required": false,
+    "notes": "confirm step"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "response": "202 {channel, phone_number} => PHONE_REQUIRED; 202 {channel, phone_last_digits} => OTP_REQUIRED; 200 session",
+  "notes": "Multi-step: same endpoint, body {registration:{invitation_code, +one of password|phone_number|otp}}",
+  "client": "menhirClient + menhirClientVanilla",
+  "evidence": {
+   "offset": 7790470,
+   "snippet": "menhirClientVanilla.post(E.MENHIR_ENDPOINTS.EMPLOYEE.SESSIONS.SIGNUP,{registration:{invitation_code:t,password:n}}).then(async({status:t,data:n})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SCA.AUTENTICATE",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SCA.AUTENTICATE",
+  "method": "POST",
+  "path": "/employee/sca/authenticate",
+  "content_type": "application/json",
+  "web_function": "SCAService.verifyOTPCode",
+  "body": [
+   {
+    "name": "action",
+    "type": "string",
+    "required": true,
+    "notes": "= claim parsed from WWW-Authenticate 'claim=(\\w+)'"
+   },
+   {
+    "name": "otp",
+    "type": "string",
+    "required": true,
+    "notes": "6-digit code"
+   },
+   {
+    "name": "operation_id",
+    "type": "string",
+    "required": false,
+    "notes": "from 401 body operation_id"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": false,
+   "reason": "part of SCA handshake"
+  },
+  "response": "{token} -> stored per request URL, sent as x-coverflex-sca-token: Bearer <token>",
+  "evidence": {
+   "offset": 9379904,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.SCA.AUTENTICATE,{action:u,otp:c,operation_id:S}).then(t=>(o.useScaStore.getState()"
+  }
+ },
+ {
+  "id": "?_EMPLOYEE.SCA.OTP_CODE",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SCA.OTP_CODE",
+  "method": "unknown",
+  "path": "/employee/sca/send-otp",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": false,
+   "reason": "part of SCA handshake"
+  },
+  "notes": "Constant defined but never referenced in web bundle. Web 'resend code' re-issues the ORIGINAL request (server re-sends OTP and replies 401 SCA again). Do not rely on /employee/sca/send-otp."
+ },
+ {
+  "id": "PATCH_EMPLOYEE.SECURITY_PHONE",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SECURITY_PHONE",
+  "method": "PATCH",
+  "path": "/employee/security-phone",
+  "content_type": "application/json",
+  "web_function": "updateSecurityPhone",
+  "body": [
+   {
+    "name": "phone.country_code",
+    "type": "string ISO2",
+    "required": true,
+    "notes": "derived from dial code (e.g. '+351'->'PT')"
+   },
+   {
+    "name": "phone.number",
+    "type": "string",
+    "required": true,
+    "notes": "trimmed"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "observed (UI handles SCA for this flow)"
+  },
+  "notes": "Special SCA case: ScaModalProvider flags endpoint===SECURITY_PHONE; code is sent to otp_channel (email then sms to NEW number, two-step). Resend uses validateStatus <300||401.",
+  "evidence": {
+   "offset": 7609109,
+   "snippet": "menhirClient.patch(n.MENHIR_ENDPOINTS.EMPLOYEE.SECURITY_PHONE,{phone:{country_code:(0,l.dialCodeToCountryCode)(e.dialCode),number:e.number.trim()}})"
+  }
+ },
+ {
+  "id": "DELETE_EMPLOYEE.SESSIONS.ROOT",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SESSIONS.ROOT",
+  "method": "DELETE",
+  "path": "/employee/sessions",
+  "content_type": "none",
+  "body_status": "unverified",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "notes": "Web signOut() only clears local storage; no DELETE call found in bundle. Method from table/open-source clients."
+ },
+ {
+  "id": "POST_EMPLOYEE.SESSIONS.ROOT",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SESSIONS.ROOT",
+  "method": "POST",
+  "path": "/employee/sessions",
+  "content_type": "application/json",
+  "web_function": "AuthService.signIn",
+  "body": [
+   {
+    "name": "email",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "password",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "otp",
+    "type": "string",
+    "required": false,
+    "notes": "6-digit SMS/email code on 2nd call"
+   },
+   {
+    "name": "user_agent_token",
+    "type": "string",
+    "required": false,
+    "notes": "from trust-user-agent, skips OTP"
+   },
+   {
+    "name": "invitation_code",
+    "type": "string",
+    "required": false,
+    "notes": "only if pending invitation"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "response": "200 {token, refresh_token?...} (decoded JWT -> user) | 202 {otp_channel:'sms'|'email', phone_last_digits} => OTP required, resend same body with otp",
+  "client": "menhirClientVanilla (no auth/SCA interceptors)",
+  "evidence": {
+   "offset": 7791206,
+   "snippet": "menhirClientVanilla.post(E.MENHIR_ENDPOINTS.EMPLOYEE.SESSIONS.ROOT,Object.assign({email:t,password:n,otp:o,user_agent_token:await h.StorageService.getUserAgentToken()||void 0},u())).then(async({status:o,data:s})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SESSIONS.RENEW",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SESSIONS.RENEW",
+  "method": "POST",
+  "path": "/employee/sessions/renew",
+  "content_type": "none",
+  "web_function": "axios interceptor A()",
+  "headers": {
+   "Authorization": "Bearer <refresh_token>"
+  },
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "response": "{data:{access_token, refresh_token}}",
+  "notes": "Triggered on 401 without WWW-Authenticate SCA; max 3 retries per method+url+params; timeout 5s.",
+  "client": "raw axios (not menhirClient)",
+  "evidence": {
+   "offset": 4829950,
+   "snippet": "_=b.default.post(`${j}${u.MENHIR_ENDPOINTS.EMPLOYEE.SESSIONS.RENEW}`,null,{headers:{Authorization:`Bearer ${n}`},timeout:5e3}));const{data:s}=await _;...const{data:{access_token:o,refresh_token:c}}=s"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SESSIONS.SSO.AUTHENTICATE",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SESSIONS.SSO.AUTHENTICATE",
+  "method": "POST",
+  "path": "/employee/sessions/sso/authenticate",
+  "content_type": "application/json",
+  "web_function": "SSOAuthenticate",
+  "body": [
+   {
+    "name": "email",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "invitation_code",
+    "type": "string",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "evidence": {
+   "offset": 7789942,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.SESSIONS.SSO.AUTHENTICATE,Object.assign({email:t},u()))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SESSIONS.SSO.AUTHORIZE",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SESSIONS.SSO.AUTHORIZE",
+  "method": "POST",
+  "path": "/employee/sessions/sso/authorize",
+  "content_type": "application/json",
+  "web_function": "SSOAuthorize",
+  "body": [
+   {
+    "name": "grant",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "state",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "invitation_code",
+    "type": "string",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "response": "session {token...}",
+  "evidence": {
+   "offset": 7790055,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.SESSIONS.SSO.AUTHORIZE,Object.assign({grant:t,state:n},u())).then(O)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SESSIONS.TRUST_USER_AGENT",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.SESSIONS.TRUST_USER_AGENT",
+  "method": "POST",
+  "path": "/employee/sessions/trust-user-agent",
+  "content_type": "none",
+  "web_function": "AuthService trust (p)",
+  "headers": {
+   "Authorization": "Bearer <access token from sessions>"
+  },
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "response": "session payload incl. token (+ user_agent_token stored for ~90d)",
+  "evidence": {
+   "offset": 7789791,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.SESSIONS.TRUST_USER_AGENT,null,{headers:{Authorization:`Bearer ${t}`}}).then(async t=>await O(t))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.UPDATE_EMAIL_VERIFICATION",
+  "category": "Auth / sessão / SCA",
+  "key": "EMPLOYEE.UPDATE_EMAIL_VERIFICATION",
+  "method": "POST",
+  "path": "/employee/update-email-verification",
+  "content_type": "application/json",
+  "web_function": "EmailVerificationService",
+  "body": [
+   {
+    "name": "update_email_verification.verification_code",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "update_email_verification.password",
+    "type": "string",
+    "required": false,
+    "notes": "only in updateEmailVerification (final step)"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 9617975,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.UPDATE_EMAIL_VERIFICATION,E).then(o.transformUpdateEmailVerificationResponse)"
+  }
+ },
+ {
+  "id": "PATCH_USERS.PASSWORD_RESET",
+  "category": "Auth / sessão / SCA",
+  "key": "USERS.PASSWORD_RESET",
+  "method": "PATCH",
+  "path": "/users/password_reset",
+  "content_type": "application/json",
+  "web_function": "resetPassword",
+  "body": [
+   {
+    "name": "token",
+    "type": "string",
+    "required": true,
+    "notes": "from reset email"
+   },
+   {
+    "name": "password",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "evidence": {
+   "offset": 7792537,
+   "snippet": "menhirClient.patch(E.MENHIR_ENDPOINTS.USERS.PASSWORD_RESET,{token:t,password:n})"
+  }
+ },
+ {
+  "id": "POST_USERS.PASSWORD_RESET",
+  "category": "Auth / sessão / SCA",
+  "key": "USERS.PASSWORD_RESET",
+  "method": "POST",
+  "path": "/users/password_reset",
+  "content_type": "application/json",
+  "web_function": "requestPasswordReset",
+  "body": [
+   {
+    "name": "email",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "invitation_code",
+    "type": "string",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "evidence": {
+   "offset": 7792330,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.USERS.PASSWORD_RESET,Object.assign({email:t},u()))"
+  }
+ },
+ {
+  "id": "POST_USERS.REQUEST_INVITATION",
+  "category": "Auth / sessão / SCA",
+  "key": "USERS.REQUEST_INVITATION",
+  "method": "POST",
+  "path": "/users/request_invitation",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "email",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": false,
+   "reason": "auth/session endpoint (vanilla client or skip-list)"
+  },
+  "evidence": {
+   "offset": 7792441,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.USERS.REQUEST_INVITATION,{email:t})"
+  }
+ },
+ {
+  "id": "PUT_EMPLOYEE.BENEFITS.OPTIN",
+  "category": "Benefícios / produtos",
+  "key": "EMPLOYEE.BENEFITS.OPTIN",
+  "method": "PUT",
+  "path": "/employee/benefits/opt-in",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "opt_in.benefits_amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7592864,
+   "snippet": "menhirClient.put(E.MENHIR_ENDPOINTS.EMPLOYEE.BENEFITS.OPTIN,{opt_in:{benefits_amount:{amount:t.amount,currency:t.currency}}}).then(t=>t.opt_in?.id)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.BUDGETS.FAMILY_MEMBER",
+  "category": "Budgets",
+  "key": "EMPLOYEE.BUDGETS.FAMILY_MEMBER",
+  "method": "POST",
+  "path": "/employee/budgets/:budgetEmployeeId/member",
+  "content_type": "application/json",
+  "web_function": "setBudgetFamilyMember",
+  "body": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "birthdate",
+    "type": "string yyyy-MM-dd",
+    "required": true
+   },
+   {
+    "name": "short_name",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{member}",
+  "evidence": {
+   "offset": 7336676,
+   "snippet": "menhirClient.post((0,E.endpointFor)(E.MENHIR_ENDPOINTS.EMPLOYEE.BUDGETS.FAMILY_MEMBER,o),l).then(({member:n})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.APPLY",
+  "category": "Budgets",
+  "key": "EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.APPLY",
+  "method": "POST",
+  "path": "/employee/budgets/:budgetId/applications",
+  "content_type": "application/json",
+  "web_function": "submitBudgetApplication",
+  "body": [
+   {
+    "name": "answers",
+    "type": "array<{field_id:string,answer:any}>",
+    "required": true,
+    "notes": "attachments -> answer=file_id from APPLICATIONS.FILES"
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7336175,
+   "snippet": "menhirClient.post((0,E.endpointFor)(E.MENHIR_ENDPOINTS.EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.APPLY,t),{answers:O,name:s.name})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.CANCEL",
+  "category": "Budgets",
+  "key": "EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.CANCEL",
+  "method": "POST",
+  "path": "/employee/budgets/:budgetId/applications/:applicationId/cancel",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7336360,
+   "snippet": "menhirClient.post((0,E.endpointFor)(E.MENHIR_ENDPOINTS.EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.CANCEL,t,o))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.BUDGETS.APPLICATIONS.FILES",
+  "category": "Budgets",
+  "key": "EMPLOYEE.BUDGETS.APPLICATIONS.FILES",
+  "method": "POST",
+  "path": "/employee/budgets/applications/files",
+  "content_type": "multipart/form-data",
+  "web_function": "BudgetsService.uploadApplicationFiles",
+  "body": [
+   {
+    "name": "files[<fieldId>]",
+    "type": "file",
+    "required": true,
+    "notes": "one key per attachment field id"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{files:[{field_id,file_id,...}]}",
+  "evidence": {
+   "offset": 7333261,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.BUDGETS.APPLICATIONS.FILES,t,{headers:{'Content-Type':'multipart/form-data'}}).then(({files:t})"
+  }
+ },
+ {
+  "id": "DELETE_EMPLOYEE.CARD.ROOT",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.ROOT",
+  "method": "DELETE",
+  "path": "/employee/card",
+  "content_type": "none",
+  "web_function": "cancelCard",
+  "path_note": "Real URL is `/employee/card/${cardId}` (template string, not endpointFor)",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7769198,
+   "snippet": "menhirClient.delete(`${o.MENHIR_ENDPOINTS.EMPLOYEE.CARD.ROOT}/${s}`).then(t.transformStatus)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.CARD.ROOT",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.ROOT",
+  "method": "POST",
+  "path": "/employee/card",
+  "content_type": "application/json",
+  "web_function": "requestCard / validateCardName",
+  "query": {
+   "validate": "true (validateCardName only)"
+  },
+  "body": [
+   {
+    "name": "card.holder_name",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7769317,
+   "snippet": "menhirClient.post(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD.ROOT,{card:{holder_name:s}}).then(t.transformCard)"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.CARD.3D_SECURE.APPROVE",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.3D_SECURE.APPROVE",
+  "method": "PATCH",
+  "path": "/employee/card/3d-secure/:authorizationId/approve",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7771800,
+   "snippet": "menhirClient.patch((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD['3D_SECURE'].APPROVE,t))"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.CARD.3D_SECURE.REJECT",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.3D_SECURE.REJECT",
+  "method": "PATCH",
+  "path": "/employee/card/3d-secure/:authorizationId/reject",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7771946,
+   "snippet": "menhirClient.patch((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD['3D_SECURE'].REJECT,t))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.CARD.PIN.SET",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.PIN.SET",
+  "method": "POST",
+  "path": "/employee/card/:cardId/pin",
+  "content_type": "application/json",
+  "web_function": "setPin",
+  "body": [
+   {
+    "name": "encrypted_pin",
+    "type": "string",
+    "required": true,
+    "notes": "client-side encrypted"
+   },
+   {
+    "name": "iv",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "session_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Requires client crypto (session key); out of scope for MCP.",
+  "evidence": {
+   "offset": 7769929,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD.PIN.SET,t),{encrypted_pin:s,iv:c,session_id:E})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.CARD.DETAIL",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.DETAIL",
+  "method": "POST",
+  "path": "/employee/card/:id",
+  "content_type": "application/json",
+  "web_function": "requestPhysicalCard",
+  "body": [
+   {
+    "name": "card.holder_name",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "card.shipping_address{address_line_1,address_line_2,zipcode,type:'card_shipping_address',country,city,district}",
+    "type": "object",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7769472,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD.DETAIL,s),{card:{shipping_address:c?{address_line_1:c.addressLine1,address_line_2:c.addressLine2,zipcode:c.zipCode,type:'card_shipping_address',country:c.country,city:c.city,district:c.district}:void 0,holder_name:E}}).then(t.tr..."
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.CARD.ACTIVATE",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.ACTIVATE",
+  "method": "PATCH",
+  "path": "/employee/card/activate/:id",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "pan_confirmation",
+    "type": "string",
+    "required": true,
+    "notes": "last digits of PAN as typed by user"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7769063,
+   "snippet": "menhirClient.patch((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD.ACTIVATE,s),{pan_confirmation:c}).then(t.transformStatus)"
+  }
+ },
+ {
+  "id": "?_EMPLOYEE.XPAYS.APPLE_WALLET_EXTENSION_TOKEN",
+  "category": "Cartão",
+  "key": "EMPLOYEE.XPAYS.APPLE_WALLET_EXTENSION_TOKEN",
+  "method": "unknown",
+  "path": "/employee/card/apple-wallet-extension-token",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Constant defined, never referenced in web bundle (mobile-only wallet/PIN flows). Skip."
+ },
+ {
+  "id": "PATCH_EMPLOYEE.CARD.LOCK",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.LOCK",
+  "method": "PATCH",
+  "path": "/employee/card/lock/:id",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7768812,
+   "snippet": "menhirClient.patch((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD.LOCK,s)).then(t.transformStatus)"
+  }
+ },
+ {
+  "id": "?_EMPLOYEE.CARD.PIN.ONE_TIME_TOKEN",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.PIN.ONE_TIME_TOKEN",
+  "method": "unknown",
+  "path": "/employee/card/pin/one-time-token",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Constant defined, never referenced in web bundle (mobile-only wallet/PIN flows). Skip."
+ },
+ {
+  "id": "?_EMPLOYEE.CARD.PIN.SET_OLD",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.PIN.SET_OLD",
+  "method": "unknown",
+  "path": "/employee/card/pin/set",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Constant defined, never referenced in web bundle (mobile-only wallet/PIN flows). Skip."
+ },
+ {
+  "id": "POST_EMPLOYEE.CARD.REQUEST_PIN_SMS",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.REQUEST_PIN_SMS",
+  "method": "POST",
+  "path": "/employee/card/request-pin-sms/:id",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7769789,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD.REQUEST_PIN_SMS,t))"
+  }
+ },
+ {
+  "id": "?_EMPLOYEE.XPAYS.TIME_BASED_OTP",
+  "category": "Cartão",
+  "key": "EMPLOYEE.XPAYS.TIME_BASED_OTP",
+  "method": "unknown",
+  "path": "/employee/card/time-based-otp",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Constant defined, never referenced in web bundle (mobile-only wallet/PIN flows). Skip."
+ },
+ {
+  "id": "PATCH_EMPLOYEE.CARD.UNLOCK",
+  "category": "Cartão",
+  "key": "EMPLOYEE.CARD.UNLOCK",
+  "method": "PATCH",
+  "path": "/employee/card/unlock/:id",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7768922,
+   "snippet": "menhirClient.patch((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.CARD.UNLOCK,s)).then(t.transformStatus)"
+  }
+ },
+ {
+  "id": "POST_CARD_ENDPOINTS.SENSITIVE_DETAILS",
+  "category": "Cartão",
+  "key": "CARD_ENDPOINTS.SENSITIVE_DETAILS",
+  "method": "POST",
+  "path": "/employee/cards/:id/sensitive-details",
+  "content_type": "application/json",
+  "web_function": "getCardDetails",
+  "body": [
+   {
+    "name": "session_key",
+    "type": "string",
+    "required": false,
+    "notes": "encrypted mode (RSA-wrapped)"
+   },
+   {
+    "name": "style",
+    "type": "object",
+    "required": false,
+    "notes": "hosted mode"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "observed (UI handles SCA for this flow)"
+  },
+  "response": "{delivery:{method:'encrypted'|'hosted',...},expiration}",
+  "notes": "EXCLUDED from MCP (PAN/CVV). SCA dialog 'card_details'.",
+  "evidence": {
+   "offset": 7770187,
+   "snippet": "menhirClient.post((0,o.endpointFor)(c.CARD_ENDPOINTS.SENSITIVE_DETAILS,t),E)"
+  }
+ },
+ {
+  "id": "POST_CARD_ENDPOINTS.SENSITIVE_PIN",
+  "category": "Cartão",
+  "key": "CARD_ENDPOINTS.SENSITIVE_PIN",
+  "method": "POST",
+  "path": "/employee/cards/:id/sensitive-pin",
+  "content_type": "application/json",
+  "web_function": "getCardPinView",
+  "body": [
+   {
+    "name": "style",
+    "type": "object",
+    "required": true,
+    "notes": "CARD_PIN_STYLE"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "observed (UI handles SCA for this flow)"
+  },
+  "response": "{delivery}",
+  "notes": "EXCLUDED (PIN). UI catches ScaCancelledError/SCA_IN_PROGRESS.",
+  "evidence": {
+   "offset": 7771278,
+   "snippet": "menhirClient.post((0,o.endpointFor)(c.CARD_ENDPOINTS.SENSITIVE_PIN,t),{style:E.CARD_PIN_STYLE})"
+  }
+ },
+ {
+  "id": "POST_LOYALTY_PROGRAMS.CARDS",
+  "category": "Cartão",
+  "key": "LOYALTY_PROGRAMS.CARDS",
+  "method": "POST",
+  "path": "/employee/loyalty-programs/:program_slug/cards",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "card_number",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8042310,
+   "snippet": "menhirClient.post((0,n.endpointFor)(o.LOYALTY_PROGRAMS_ENDPOINTS.CARDS,u),{card_number:c})"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER_BY_ID",
+  "category": "Compensação / plafond flex",
+  "key": "EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER_BY_ID",
+  "method": "PATCH",
+  "path": "/employee/compensation/benefits/:category_slug/attributions/:id/rollover",
+  "content_type": "application/json",
+  "web_function": "patchCompensationBenefitAttributionRollover(categorySlug,id,rest)",
+  "body": [
+   {
+    "name": "rollover.active",
+    "type": "boolean",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7681458,
+   "snippet": "menhirClient.patch((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER_BY_ID,n,E),O)"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER",
+  "category": "Compensação / plafond flex",
+  "key": "EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER",
+  "method": "PATCH",
+  "path": "/employee/compensation/benefits/:category_slug/attributions/rollover",
+  "content_type": "application/json",
+  "web_function": "patchCompensationBenefitAttributionsRollover(categorySlug, rest)",
+  "body": [
+   {
+    "name": "rollover.active",
+    "type": "boolean",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7681330,
+   "snippet": "menhirClient.patch((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER,n),E)"
+  }
+ },
+ {
+  "id": "POST_API_ROUTES.PROMO_CODE (legacy)",
+  "category": "Descontos",
+  "key": "API_ROUTES.PROMO_CODE (legacy)",
+  "method": "POST",
+  "path": "/employee/discounts/promo-code",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "discount_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7865306,
+   "snippet": "menhirClient.post(s.PROMO_CODE,{discount_id:e}).then(e=>n.default.transformPromoCode(e))"
+  }
+ },
+ {
+  "id": "POST_V2.EMPLOYEE.DISCOUNTS.CODE",
+  "category": "Descontos",
+  "key": "V2.EMPLOYEE.DISCOUNTS.CODE",
+  "method": "POST",
+  "path": "/v2/employee/discounts/:id/code",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7929597,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.V2.EMPLOYEE.DISCOUNTS.CODE,u)).then(t.transformDiscountCode)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SALARY.EWA.REQUEST",
+  "category": "Flexpay (EWA)",
+  "key": "EMPLOYEE.SALARY.EWA.REQUEST",
+  "method": "POST",
+  "path": "/employee/salary/ewa/request",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7697487,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.SALARY.EWA.REQUEST,{amount:{amount:n.amount,currency:n.currency}})"
+  }
+ },
+ {
+  "id": "?_EMPLOYEE.SALARY.EWA.REQUESTS",
+  "category": "Flexpay (EWA)",
+  "key": "EMPLOYEE.SALARY.EWA.REQUESTS",
+  "method": "unknown",
+  "path": "/employee/salary/ewa/requests",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Never referenced in web bundle."
+ },
+ {
+  "id": "DELETE_EMPLOYEE.SALARY.EWA.SCHEDULE",
+  "category": "Flexpay (EWA)",
+  "key": "EMPLOYEE.SALARY.EWA.SCHEDULE",
+  "method": "DELETE",
+  "path": "/employee/salary/ewa/scheduling",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7697842,
+   "snippet": "menhirClient.delete(E.MENHIR_ENDPOINTS.EMPLOYEE.SALARY.EWA.SCHEDULE)"
+  }
+ },
+ {
+  "id": "PUT_EMPLOYEE.SALARY.EWA.SCHEDULE",
+  "category": "Flexpay (EWA)",
+  "key": "EMPLOYEE.SALARY.EWA.SCHEDULE",
+  "method": "PUT",
+  "path": "/employee/salary/ewa/scheduling",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "frequency",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7697918,
+   "snippet": "menhirClient.put(E.MENHIR_ENDPOINTS.EMPLOYEE.SALARY.EWA.SCHEDULE,{frequency:n})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SALARY.EWA.SCHEDULE_CONFIRM",
+  "category": "Flexpay (EWA)",
+  "key": "EMPLOYEE.SALARY.EWA.SCHEDULE_CONFIRM",
+  "method": "POST",
+  "path": "/employee/salary/ewa/scheduling/confirm",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "frequency",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7697745,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.SALARY.EWA.SCHEDULE_CONFIRM,{frequency:n})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.SALARY.EWA.SCHEDULE_VALIDATE",
+  "category": "Flexpay (EWA)",
+  "key": "EMPLOYEE.SALARY.EWA.SCHEDULE_VALIDATE",
+  "method": "POST",
+  "path": "/employee/salary/ewa/scheduling/validate",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "frequency",
+    "type": "string",
+    "required": true,
+    "notes": "enum not resolved"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7697607,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.SALARY.EWA.SCHEDULE_VALIDATE,{frequency:u}).then(n.transformEWASchedulingValidation)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.MARKETPLACE.PRODUCT.LAUNCH_STORE",
+  "category": "Marketplace (Apple, lojas)",
+  "key": "EMPLOYEE.MARKETPLACE.PRODUCT.LAUNCH_STORE",
+  "method": "POST",
+  "path": "/employee/marketplace/:productSlug/launch",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{location} (URL to open)",
+  "evidence": {
+   "offset": 7287758,
+   "snippet": "menhirClient.post((0,p.endpointFor)(p.MENHIR_ENDPOINTS.EMPLOYEE.MARKETPLACE.PRODUCT.LAUNCH_STORE,t)).then(t=>t.location)"
+  }
+ },
+ {
+  "id": "?_EMPLOYEE.NOTIFICATIONS.TOKEN",
+  "category": "Notificações / spotlights / app",
+  "key": "EMPLOYEE.NOTIFICATIONS.TOKEN",
+  "method": "unknown",
+  "path": "/employee/notifications/tokens",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Only referenced in refresh-skip list of interceptor; web registerDeviceToken is a no-op stub (push tokens are mobile-only). Not useful for MCP."
+ },
+ {
+  "id": "POST_EMPLOYEE.SPOTLIGHTS.NOTIFICATIONS.INACTIVATE",
+  "category": "Notificações / spotlights / app",
+  "key": "EMPLOYEE.SPOTLIGHTS.NOTIFICATIONS.INACTIVATE",
+  "method": "POST",
+  "path": "/employee/spotlights/notifications/:notification_id/inactivate",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{notification}",
+  "evidence": {
+   "offset": 7618031,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.SPOTLIGHTS.NOTIFICATIONS.INACTIVATE,t),null,c)"
+  }
+ },
+ {
+  "id": "POST_V2.EMPLOYEE.SPOTLIGHTS.SEEN",
+  "category": "Notificações / spotlights / app",
+  "key": "V2.EMPLOYEE.SPOTLIGHTS.SEEN",
+  "method": "POST",
+  "path": "/v2/employee/spotlights/:id/seen",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 9367123,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.V2.EMPLOYEE.SPOTLIGHTS.SEEN,u),null,l).then(t.transformSpotlightCue)"
+  }
+ },
+ {
+  "id": "POST_CATALOG.PRODUCTS.CALCULATE_FEES",
+  "category": "Outros / genéricos",
+  "key": "CATALOG.PRODUCTS.CALCULATE_FEES",
+  "method": "POST",
+  "path": "/catalog/products/:productId/calculate-fees",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "amount",
+    "type": "integer cents",
+    "required": true,
+    "notes": "Money.amount only"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8828115,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.CATALOG.PRODUCTS.CALCULATE_FEES,u),{amount:c.amount}).then(t.transformCatalogProductFees)"
+  }
+ },
+ {
+  "id": "POST_NPS.DISMISS",
+  "category": "Outros / genéricos",
+  "key": "NPS.DISMISS",
+  "method": "POST",
+  "path": "/nps/dismiss",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7808296,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.NPS.DISMISS,null)"
+  }
+ },
+ {
+  "id": "POST_NPS.SCORES",
+  "category": "Outros / genéricos",
+  "key": "NPS.SCORES",
+  "method": "POST",
+  "path": "/nps/scores",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "score",
+    "type": "integer 0-10",
+    "required": true
+   },
+   {
+    "name": "feedback",
+    "type": "string or null",
+    "required": true,
+    "notes": "null when empty"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7808358,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.NPS.SCORES,(0,s.transformNpsScorePayload)(u))"
+  }
+ },
+ {
+  "id": "POST_V2.EMPLOYEE.FORMS.SUBMISSIONS",
+  "category": "Outros / genéricos",
+  "key": "V2.EMPLOYEE.FORMS.SUBMISSIONS",
+  "method": "POST",
+  "path": "/v2/employee/forms/:id/submissions",
+  "content_type": "json | multipart (if file fields)",
+  "web_function": "FormsService.submitForm",
+  "query": {
+   "product_id": "string",
+   "usage_id": "string"
+  },
+  "body": [
+   {
+    "name": "<form values>",
+    "type": "object",
+    "required": true,
+    "notes": "JSON = values object as-is (dynamic form from GET /v2/employee/forms/:id)"
+   },
+   {
+    "name": "payload",
+    "type": "string(JSON)",
+    "required": false,
+    "notes": "multipart only: JSON of values with file entries removed"
+   },
+   {
+    "name": "<field>[path] / <field>[path][]",
+    "type": "file",
+    "required": false,
+    "notes": "multipart: each file field path 'a.b' -> key 'a[b]', arrays get '[]'"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "void; 422 -> field errors",
+  "evidence": {
+   "offset": 9006727,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.V2.EMPLOYEE.FORMS.SUBMISSIONS,u),F?(0,s.buildMultipartFormData)(c,p,'payload'):c,{params:{product_id:l.productId,usage_id:l.usageId},headers:E}).then(()"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.MARKETPLACE.APPLE.ORDERS.CANCEL",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.MARKETPLACE.APPLE.ORDERS.CANCEL",
+  "method": "POST",
+  "path": "/employee/marketplace/apple/orders/:orderId/cancel",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7287462,
+   "snippet": "menhirClient.post((0,p.endpointFor)(p.MENHIR_ENDPOINTS.EMPLOYEE.MARKETPLACE.APPLE.ORDERS.CANCEL,t))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.MARKETPLACE.APPLE.STORES.APPLE.ORDERS",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.MARKETPLACE.APPLE.STORES.APPLE.ORDERS",
+  "method": "POST",
+  "path": "/employee/marketplace/apple/stores/apple/orders",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "shipping_address{address_line_1,address_line_2,zipcode,city,country,type:'shipping_address'}",
+    "type": "object",
+    "required": true
+   },
+   {
+    "name": "items",
+    "type": "array<{quantity:1,product_id,add_ons:string[]}>",
+    "required": true,
+    "notes": "add_ons = AppleCare addOn id if chosen"
+   },
+   {
+    "name": "confirm_order_creation",
+    "type": "boolean",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7286987,
+   "snippet": "menhirClient.post(p.MENHIR_ENDPOINTS.EMPLOYEE.MARKETPLACE.APPLE.STORES.APPLE.ORDERS,{shipping_address:{address_line_1:t.address.addressLine1,address_line_2:t.address.addressLine2,zipcode:t.address.zipCode,city:t.address.city,country:t.address.country,type:'shipping_address'},items:t.items.map(t=>..."
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.ORDERS.ROOT",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.ROOT",
+  "method": "POST",
+  "path": "/employee/orders/:category",
+  "content_type": "application/json",
+  "web_function": "createOrder",
+  "path_enum": {
+   "category": "benefit category slug; 'communications' changes body"
+  },
+  "body": [
+   {
+    "name": "product_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": false,
+    "notes": "non-communications"
+   },
+   {
+    "name": "has_recurrence",
+    "type": "boolean",
+    "required": false,
+    "notes": "non-communications"
+   },
+   {
+    "name": "credits",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": false,
+    "notes": "communications only"
+   },
+   {
+    "name": "account_number",
+    "type": "string",
+    "required": false,
+    "notes": "communications only"
+   },
+   {
+    "name": "holder_tax_id",
+    "type": "string",
+    "required": false,
+    "notes": "communications only"
+   }
+  ],
+  "body_status": "derived",
+  "idempotency_key": "Idempotency-Key: <uuid v4> header sent by web",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{order:{id}}",
+  "evidence": {
+   "offset": 7322510,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.ROOT,u.category),Object.assign({product_id:u.productId},l(u)?Object.assign({credits:{amount:u.credits.amount,currency:u.credits.currency}},u.accountNumber&&{account_number:u.accountNumber},u.holderTaxId&&{holder_tax_id:u.holde..."
+  }
+ },
+ {
+  "id": "DELETE_EMPLOYEE.ORDERS.DETAIL",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.DETAIL",
+  "method": "DELETE",
+  "path": "/employee/orders/:category/:id",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7323148,
+   "snippet": "menhirClient.delete((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.DETAIL,t,c))"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.ORDERS.DETAIL",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.DETAIL",
+  "method": "PATCH",
+  "path": "/employee/orders/:category/:id",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "product_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "has_recurrence",
+    "type": "boolean",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7322992,
+   "snippet": "menhirClient.patch((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.DETAIL,t,c),{amount:u,product_id:E,has_recurrence:O})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.ORDERS.TOP_UP",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.TOP_UP",
+  "method": "POST",
+  "path": "/employee/orders/:category/topup",
+  "content_type": "application/json",
+  "web_function": "createPolicyTopUp",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "confirm_investment_topup",
+    "type": "boolean",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "idempotency_key": "Idempotency-Key: <uuid v4> header sent by web",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{operation}",
+  "evidence": {
+   "offset": 7323301,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.TOP_UP,c),{policy_id:u,amount:{amount:E.amount,currency:E.currency},confirm_investment_topup:O},s).then(n=>(0,t.transformOrderOperation)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.ORDERS.CASHOUTS",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.CASHOUTS",
+  "method": "POST",
+  "path": "/employee/orders/cashouts",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{order}",
+  "evidence": {
+   "offset": 7322024,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.CASHOUTS),{amount:c}).then(n=>(0,t.transformOrder)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.ORDERS.DONATIONS.ROOT",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.DONATIONS.ROOT",
+  "method": "POST",
+  "path": "/employee/orders/donations",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "establishment_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "amount",
+    "type": "integer cents",
+    "required": true,
+    "notes": "Money.amount only"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "donation order details",
+  "evidence": {
+   "offset": 7323695,
+   "snippet": "menhirClient.post(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.DONATIONS.ROOT,{establishment_id:c,amount:u.amount}).then(t.transformDonationOrderDetails)"
+  }
+ },
+ {
+  "id": "PUT_EMPLOYEE.ORDERS.REIMBURSEMENTS.DETAIL",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.REIMBURSEMENTS.DETAIL",
+  "method": "PUT",
+  "path": "/employee/orders/reimbursements/:category/:id",
+  "content_type": "multipart/form-data",
+  "web_function": "createReimbursementOrder",
+  "body": [
+   {
+    "name": "id",
+    "type": "string",
+    "required": true,
+    "notes": "order_id from FILES (also in path)"
+   },
+   {
+    "name": "amount[amount]",
+    "type": "int cents",
+    "required": true
+   },
+   {
+    "name": "amount[currency]",
+    "type": "string",
+    "required": true,
+    "notes": "'EUR'"
+   },
+   {
+    "name": "purchased_at",
+    "type": "string yyyy-MM-dd",
+    "required": true,
+    "notes": "invoice date, <= today"
+   },
+   {
+    "name": "description",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "vat_amount[amount]/vat_amount[currency]",
+    "type": "Money",
+    "required": false,
+    "notes": "only if product.vatReimbursementEnabled"
+   },
+   {
+    "name": "reimbursable_item_id",
+    "type": "string",
+    "required": false,
+    "notes": "only when category='retirement-investment'"
+   },
+   {
+    "name": "budget_employee_id",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "invoice_number",
+    "type": "string",
+    "required": false,
+    "notes": "required for IT"
+   },
+   {
+    "name": "fiscal_year",
+    "type": "number",
+    "required": false,
+    "notes": "IT"
+   },
+   {
+    "name": "beneficiary_person_id",
+    "type": "string",
+    "required": false,
+    "notes": "IT welfare"
+   },
+   {
+    "name": "education_level",
+    "type": "string",
+    "required": false,
+    "notes": "required for 'it-education'"
+   },
+   {
+    "name": "custom_fields[][<field_id>]",
+    "type": "string",
+    "required": false,
+    "notes": "dynamic form, dates yyyy-MM-dd, checkbox 'true'/'false'"
+   },
+   {
+    "name": "confirm_reimbursement_creation",
+    "type": "boolean",
+    "required": false,
+    "notes": "send true only after 409 pending_orders"
+   },
+   {
+    "name": "support_files[]",
+    "type": "file",
+    "required": false,
+    "notes": "extra support docs"
+   }
+  ],
+  "body_status": "derived",
+  "idempotency_key": "Idempotency-Key: <uuid v4> header sent by web",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{order:{id}}",
+  "evidence": {
+   "offset": 7325191,
+   "snippet": "menhirClient.put((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.REIMBURSEMENTS.DETAIL,O,T),F,Object.assign({},E,{headers:{'Content-Type':'multipart/form-data'}})).then(t=>t.order.id)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.ORDERS.REIMBURSEMENTS.CANCEL",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.REIMBURSEMENTS.CANCEL",
+  "method": "POST",
+  "path": "/employee/orders/reimbursements/:category/:id/cancel",
+  "content_type": "none",
+  "web_function": "cancelReimbursementOrder",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7325411,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.REIMBURSEMENTS.CANCEL,t,c))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.ORDERS.REIMBURSEMENTS.FILES",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.ORDERS.REIMBURSEMENTS.FILES",
+  "method": "POST",
+  "path": "/employee/orders/reimbursements/:category/files",
+  "content_type": "multipart/form-data",
+  "web_function": "uploadReimbursementFiles",
+  "body": [
+   {
+    "name": "files[]",
+    "type": "file",
+    "required": true,
+    "notes": "invoice file(s), key literally 'files[]', repeat per file"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{order_id} (draft reimbursement order)",
+  "evidence": {
+   "offset": 7324157,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.ORDERS.REIMBURSEMENTS.FILES,t),E,{headers:{'Content-Type':'multipart/form-data'}}).then(t=>({orderId:t.order_id}))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.RECURRENCE.INSTRUCTIONS",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.RECURRENCE.INSTRUCTIONS",
+  "method": "POST",
+  "path": "/employee/recurrence/instructions",
+  "content_type": "application/json",
+  "web_function": "createRecurrenceInstruction",
+  "body": [
+   {
+    "name": "product_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "anchor_day",
+    "type": "number",
+    "required": true
+   },
+   {
+    "name": "start_date",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "metadata.account_number",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "metadata.holder_tax_id",
+    "type": "string",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "idempotency_key": "Idempotency-Key: <uuid v4> header sent by web",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8160825,
+   "snippet": "menhirClient.post(c.MENHIR_ENDPOINTS.EMPLOYEE.RECURRENCE.INSTRUCTIONS,Object.assign({product_id:u.productId,anchor_day:u.anchorDay,start_date:u.startDate,amount:{amount:u.amount.amount,currency:u.amount.currency}},u.metadata&&{metadata:{account_number:u.metadata.accountNumber,holder_tax_id:u.meta..."
+  }
+ },
+ {
+  "id": "DELETE_EMPLOYEE.RECURRENCE.INSTRUCTION",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "EMPLOYEE.RECURRENCE.INSTRUCTION",
+  "method": "DELETE",
+  "path": "/employee/recurrence/instructions/:id",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8161363,
+   "snippet": "menhirClient.delete((0,c.endpointFor)(c.MENHIR_ENDPOINTS.EMPLOYEE.RECURRENCE.INSTRUCTION,u),o).then(n=>(0,t.transformRecurrenceInstruction)"
+  }
+ },
+ {
+  "id": "POST_REQUESTS.CANCELLATION",
+  "category": "Pedidos / reembolsos / encomendas",
+  "key": "REQUESTS.CANCELLATION",
+  "method": "POST",
+  "path": "/v2/employee/requests/:id/cancellation",
+  "content_type": "none",
+  "web_function": "cancelRequest",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7250734,
+   "snippet": "menhirClient.post((0,n.endpointFor)(u.REQUESTS_ENDPOINTS.CANCELLATION,o))"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.DETAIL.ROOT",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.DETAIL.ROOT",
+  "method": "PATCH",
+  "path": "/employee/:userId",
+  "content_type": "application/json",
+  "web_function": "updateEmployeeDetails",
+  "body": [
+   {
+    "name": "employee.bank_account.number",
+    "type": "string IBAN",
+    "required": false
+   },
+   {
+    "name": "employee.address{address_line_1,address_line_2,zipcode,city,country(ISO2),district,share_with_insurer:boolean}",
+    "type": "object",
+    "required": false
+   },
+   {
+    "name": "employee.birthdate",
+    "type": "string yyyy-MM-dd",
+    "required": false
+   },
+   {
+    "name": "employee.gender",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "employee.language",
+    "type": "string",
+    "required": false,
+    "notes": "e.g. 'pt','en','es','it'"
+   },
+   {
+    "name": "employee.name",
+    "type": "string",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "observed (UI handles SCA for this flow)"
+  },
+  "response": "{employee}",
+  "notes": "Payload keys seen at call sites (each call sends a subset). IBAN change maps to SCA dialog 'iban_update' (translation key) -> expect 401 SCA.",
+  "evidence": {
+   "offset": 7606953,
+   "snippet": "menhirClient.patch((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.DETAIL.ROOT,o),{employee:E}).then(t=>e.EmployeeDTO.transformEmployee(t.employee))"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.DETAIL.PHONE",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.DETAIL.PHONE",
+  "method": "PATCH",
+  "path": "/employee/:userId/phone",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "phone.country_code",
+    "type": "string ISO2",
+    "required": true
+   },
+   {
+    "name": "phone.number",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "propagate_to_all",
+    "type": "boolean",
+    "required": false,
+    "notes": "sent as true when flag set"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7607297,
+   "snippet": "menhirClient.patch((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.DETAIL.PHONE,e),Object.assign({phone:{country_code:(0,l.dialCodeToCountryCode)(o.dialCode),number:o.number.trim()}},E&&{propagate_to_all:!0}))"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.DETAIL.PROFILE.ADDRESS_INFORMATION",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.DETAIL.PROFILE.ADDRESS_INFORMATION",
+  "method": "PATCH",
+  "path": "/employee/:userId/profile/address-information",
+  "content_type": "application/json",
+  "web_function": "updateEmployeeAddressDetails",
+  "body": [
+   {
+    "name": "employee.address{address_line_1,address_line_2,zipcode,city,country,district,share_with_insurer}",
+    "type": "object",
+    "required": true,
+    "notes": "passthrough, shape inferred from address call sites"
+   }
+  ],
+  "body_status": "derived_partial",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{employee}",
+  "evidence": {
+   "offset": 7607753,
+   "snippet": "menhirClient.patch((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.DETAIL.PROFILE.ADDRESS_INFORMATION,o),{employee:E}).then(t=>e.EmployeeDTO.transformEmployee(t.employee))"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.DETAIL.PROFILE.PERSONAL_INFORMATION",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.DETAIL.PROFILE.PERSONAL_INFORMATION",
+  "method": "PATCH",
+  "path": "/employee/:userId/profile/personal-information",
+  "content_type": "application/json",
+  "web_function": "updateEmployeePersonalDetails",
+  "body": [
+   {
+    "name": "employee",
+    "type": "object",
+    "required": true,
+    "notes": "passthrough of caller payload (same snake_case keys as DETAIL.ROOT, e.g. name, birthdate, gender)"
+   }
+  ],
+  "body_status": "derived_partial",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{employee}",
+  "evidence": {
+   "offset": 7607544,
+   "snippet": "menhirClient.patch((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.DETAIL.PROFILE.PERSONAL_INFORMATION,o),{employee:E}).then(t=>e.EmployeeDTO.transformEmployee(t.employee))"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.DETAIL.REVIEW",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.DETAIL.REVIEW",
+  "method": "PATCH",
+  "path": "/employee/:userId/review",
+  "content_type": "application/json",
+  "web_function": "reviewEmployeeInfo",
+  "body": [
+   {
+    "name": "employee.bank_account.number",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "employee.address{address_line_1,zipcode,city,country}",
+    "type": "object",
+    "required": false
+   },
+   {
+    "name": "employee.name",
+    "type": "string",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{employee}",
+  "evidence": {
+   "offset": 7607951,
+   "snippet": "menhirClient.patch((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.DETAIL.REVIEW,o),{employee:{bank_account:E.bankAccount?{number:E.bankAccount}:void 0,address:E.address?{address_line_1:E.address.addressLine1,zipcode:E.address.zipCode,city:E.address.city,country:E.address.country}:void 0,name:E.nam..."
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.DETAIL.UPDATE_EMAIL",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.DETAIL.UPDATE_EMAIL",
+  "method": "PATCH",
+  "path": "/employee/:userId/update_email",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "employee.email",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Followed by POST /employee/update-email-verification",
+  "evidence": {
+   "offset": 7607129,
+   "snippet": "menhirClient.patch((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.DETAIL.UPDATE_EMAIL,e),{employee:{email:o}}).then(e=>({email:e.email}))"
+  }
+ },
+ {
+  "id": "PATCH_COMMUNICATION_PREFERENCES.CATEGORY",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "COMMUNICATION_PREFERENCES.CATEGORY",
+  "method": "PATCH",
+  "path": "/employee/communication-preferences/:category",
+  "content_type": "application/json",
+  "web_function": "patchCommunicationPreferences(category, patch)",
+  "body": [
+   {
+    "name": "channels.<channel>",
+    "type": "boolean",
+    "required": false,
+    "notes": "patch object, e.g. {channels:{push:true}}, channel names (push,email,...) inferred"
+   }
+  ],
+  "body_status": "derived_partial",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8597077,
+   "snippet": "menhirClient.patch((0,t.endpointFor)(c.COMMUNICATION_PREFERENCES_ENDPOINTS.CATEGORY,u),C).then(o.transformCommunicationPreferences)"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.FAMILY.ROOT",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.FAMILY.ROOT",
+  "method": "PATCH",
+  "path": "/employee/family",
+  "content_type": "application/json",
+  "web_function": "updateFamilyMembers",
+  "body": [
+   {
+    "name": "members",
+    "type": "array",
+    "required": true,
+    "notes": "array of member objects (snake_case)"
+   }
+  ],
+  "body_status": "derived_partial",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7605750,
+   "snippet": "menhirClient.patch((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.FAMILY.ROOT),{members:e})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.FAMILY.ROOT",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.FAMILY.ROOT",
+  "method": "POST",
+  "path": "/employee/family",
+  "content_type": "multipart/form-data",
+  "web_function": "createFamilyMember",
+  "body": [
+   {
+    "name": "member[type]",
+    "type": "string",
+    "required": true,
+    "notes": "e.g. child/spouse"
+   },
+   {
+    "name": "member[tax_id]",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "member[short_name]",
+    "type": "string",
+    "required": true,
+    "notes": "defaults to first word of full_name"
+   },
+   {
+    "name": "member[gender]",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "member[full_name]",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "member[birth_date]",
+    "type": "string yyyy-MM-dd",
+    "required": false
+   },
+   {
+    "name": "member[dependant]",
+    "type": "boolean",
+    "required": false
+   },
+   {
+    "name": "member[non_sufficient]",
+    "type": "boolean",
+    "required": false
+   },
+   {
+    "name": "member[files][]",
+    "type": "file",
+    "required": false,
+    "notes": "repeat per file"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{member}",
+  "evidence": {
+   "offset": 7605384,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.FAMILY.ROOT,l,{headers:{'Content-Type':'multipart/form-data'}})"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.FAMILY.DETAIL",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.FAMILY.DETAIL",
+  "method": "PATCH",
+  "path": "/employee/family/:id",
+  "content_type": "application/json",
+  "web_function": "updateFamilyMember",
+  "body": [
+   {
+    "name": "member",
+    "type": "object",
+    "required": true,
+    "notes": "snake_case member fields (full_name, short_name, tax_id, gender, birth_date, ...)"
+   }
+  ],
+  "body_status": "derived_partial",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{member}",
+  "evidence": {
+   "offset": 7605576,
+   "snippet": "menhirClient.patch((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.FAMILY.DETAIL,o),{member:E}).then(t=>e.EmployeeDTO.transformFamilyMember(t.member))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.IDENTIFICATIONS.ROOT",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.IDENTIFICATIONS.ROOT",
+  "method": "POST",
+  "path": "/employee/identifications",
+  "content_type": "multipart/form-data",
+  "web_function": "addOrUpdateEmployeeIdentification",
+  "body": [
+   {
+    "name": "identification[type]",
+    "type": "string",
+    "required": true,
+    "notes": "DocumentSlugIdentificationTypeMapping[documentType] (e.g. documentType 'transportation-card')"
+   },
+   {
+    "name": "identification[<detail>]",
+    "type": "string",
+    "required": false,
+    "notes": "e.g. identification[number], identification[expires_at] (yyyy-MM-dd) for transportation card"
+   },
+   {
+    "name": "identification[files][]",
+    "type": "file",
+    "required": false,
+    "notes": "front/back images"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{identification}",
+  "evidence": {
+   "offset": 7606534,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.IDENTIFICATIONS.ROOT,s,{headers:{'Content-Type':'multipart/form-data'}})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.TAX_PROFILE",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.TAX_PROFILE",
+  "method": "POST",
+  "path": "/employee/tax-profile",
+  "content_type": "application/json",
+  "web_function": "createTaxProfile",
+  "query": {
+   "validate": "boolean (default false)"
+  },
+  "body": [
+   {
+    "name": "tax_profile.marital_status",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "tax_profile.salary",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "tax_profile.dependents",
+    "type": "number",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{tax_profile}",
+  "evidence": {
+   "offset": 7608484,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.TAX_PROFILE,O(o),{params:{validate:E??!1}}).then(t=>e.EmployeeDTO.transformEmployeeTaxProfile(t.tax_profile))"
+  }
+ },
+ {
+  "id": "PUT_EMPLOYEE.TAX_PROFILE",
+  "category": "Perfil / empresa / família / documentos",
+  "key": "EMPLOYEE.TAX_PROFILE",
+  "method": "PUT",
+  "path": "/employee/tax-profile",
+  "content_type": "application/json",
+  "web_function": "updateTaxProfile",
+  "query": {
+   "validate": "boolean"
+  },
+  "body": [
+   {
+    "name": "tax_profile.marital_status",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "tax_profile.salary",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "tax_profile.dependents",
+    "type": "number",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{tax_profile}",
+  "evidence": {
+   "offset": 7608666,
+   "snippet": "menhirClient.put(n.MENHIR_ENDPOINTS.EMPLOYEE.TAX_PROFILE,O(o),{params:{validate:E??!1}}).then(t=>e.EmployeeDTO.transformEmployeeTaxProfile(t.tax_profile))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.PENSION_FUNDS.CONTRIBUTION",
+  "category": "Poupança / reforma / TFR (IT)",
+  "key": "EMPLOYEE.PENSION_FUNDS.CONTRIBUTION",
+  "method": "POST",
+  "path": "/employee/pension-funds/contribution",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "contribution",
+    "type": "unknown",
+    "required": true,
+    "notes": "raw arg (likely Money or percentage)"
+   }
+  ],
+  "body_status": "derived_partial",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8770269,
+   "snippet": "menhirClient.post(o.MENHIR_ENDPOINTS.EMPLOYEE.PENSION_FUNDS.CONTRIBUTION,{contribution:n})"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.TFR",
+  "category": "Poupança / reforma / TFR (IT)",
+  "key": "EMPLOYEE.TFR",
+  "method": "PATCH",
+  "path": "/employee/tfr",
+  "content_type": "application/json",
+  "web_function": "patchTFR",
+  "body": [
+   {
+    "name": "submission",
+    "type": "object",
+    "required": true,
+    "notes": "e.g. {submission:{profile:{...identity}}}, other steps send beneficiaries/fund choices (snake_case: wants_insurance_coverage, health_declarations_confirmed, insurance_coverage_type, insurance_annual_premium, beneficiary_designation_type, beneficiaries[])"
+   }
+  ],
+  "body_status": "derived_partial",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Italy only. 409 handled specially.",
+  "evidence": {
+   "offset": 7970950,
+   "snippet": "menhirClient.patch(n.MENHIR_ENDPOINTS.EMPLOYEE.TFR,s).then(b)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.TFR_DOCUMENTS_GENERATE",
+  "category": "Poupança / reforma / TFR (IT)",
+  "key": "EMPLOYEE.TFR_DOCUMENTS_GENERATE",
+  "method": "POST",
+  "path": "/employee/tfr/documents/generate",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{submission_id,status,documents[]}",
+  "evidence": {
+   "offset": 7971918,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.TFR_DOCUMENTS_GENERATE,void 0).then(T)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.TFR_DOCUMENT_UPLOAD",
+  "category": "Poupança / reforma / TFR (IT)",
+  "key": "EMPLOYEE.TFR_DOCUMENT_UPLOAD",
+  "method": "POST",
+  "path": "/employee/tfr/documents/{id}/upload",
+  "content_type": "multipart/form-data",
+  "web_function": "uploadTFRSignedDocument(id,file)",
+  "path_note": "path built by function TFR_DOCUMENT_UPLOAD(id) -> /employee/tfr/documents/{id}/upload",
+  "body": [
+   {
+    "name": "file",
+    "type": "file",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7972313,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.TFR_DOCUMENT_UPLOAD(o),_,{headers:{'Content-Type':'multipart/form-data'}})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.TFR_OPT_IN",
+  "category": "Poupança / reforma / TFR (IT)",
+  "key": "EMPLOYEE.TFR_OPT_IN",
+  "method": "POST",
+  "path": "/employee/tfr/opt-in",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "tfr",
+  "evidence": {
+   "offset": 7972087,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.TFR_OPT_IN,void 0).then(b)"
+  }
+ },
+ {
+  "id": "?_EMPLOYEE.CHARGES.ROOT",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.CHARGES.ROOT",
+  "method": "unknown",
+  "path": "/employee/charges",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Constant never referenced in web bundle."
+ },
+ {
+  "id": "POST_EMPLOYEE.CHARGES.RETRY",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.CHARGES.RETRY",
+  "method": "POST",
+  "path": "/employee/charges/:chargeId/external-card/retry",
+  "content_type": "application/json",
+  "web_function": "retryPayment(chargeId)",
+  "body": [
+   {
+    "name": "charge_id",
+    "type": "string",
+    "required": true,
+    "notes": "same as :chargeId"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7615079,
+   "snippet": "menhirClient.post((0,n.endpointFor)(n.MENHIR_ENDPOINTS.EMPLOYEE.CHARGES.RETRY,c),{charge_id:c})"
+  }
+ },
+ {
+  "id": "DELETE_EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE",
+  "method": "DELETE",
+  "path": "/employee/credits/config/auto-recharge",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8442768,
+   "snippet": "menhirClient.delete(o.MENHIR_ENDPOINTS.EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE)"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE",
+  "method": "PATCH",
+  "path": "/employee/credits/config/auto-recharge",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "target_amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "threshold_amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "payment_method_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8442500,
+   "snippet": "menhirClient.patch(o.MENHIR_ENDPOINTS.EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE,{target_amount:C.targetAmount,threshold_amount:C.thresholdAmount,payment_method_id:C.paymentMethodId}).then(n=>(0,t.transformCreditsAutoRechargeConfig)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE",
+  "method": "POST",
+  "path": "/employee/credits/config/auto-recharge",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "target_amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "threshold_amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "payment_method_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "(mock) {target_amount,threshold_amount,payment_method_id}",
+  "evidence": {
+   "offset": 8442232,
+   "snippet": "menhirClient.post(o.MENHIR_ENDPOINTS.EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE,{target_amount:C.targetAmount,threshold_amount:C.thresholdAmount,payment_method_id:C.paymentMethodId}).then(n=>(0,t.transformCreditsAutoRechargeConfig)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.CREDITS.WITHDRAWAL",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.CREDITS.WITHDRAWAL",
+  "method": "POST",
+  "path": "/employee/credits/withdrawal",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true,
+    "notes": "inferred Money (mock withdrawable_amount is Money)"
+   }
+  ],
+  "body_status": "derived",
+  "idempotency_key": "config passed (likely Idempotency-Key)",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "(mock) {operation_id}",
+  "evidence": {
+   "offset": 8443007,
+   "snippet": "menhirClient.post(o.MENHIR_ENDPOINTS.EMPLOYEE.CREDITS.WITHDRAWAL,{amount:C.amount},u).then(n=>(0,t.transformCreditsWithdraw)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.ESTABLISHMENTS.REQUEST",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.ESTABLISHMENTS.REQUEST",
+  "method": "POST",
+  "path": "/employee/establishments/request",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "establishment_request.email",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "establishment_request.name",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "establishment_request.phone{country_code,number}",
+    "type": "object",
+    "required": false
+   },
+   {
+    "name": "establishment_request.contact_name",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "establishment_request.establishment_type_slug",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "establishment_request.location_description",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "establishment_request.family_member_name",
+    "type": "string",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{establishment_request}",
+  "evidence": {
+   "offset": 8027564,
+   "snippet": "menhirClient.post(s.MENHIR_ENDPOINTS.EMPLOYEE.ESTABLISHMENTS.REQUEST,{establishment_request:{email:E,name:o,phone:u&&b?{country_code:u,number:b}:void 0,contact_name:h||void 0,establishment_type_slug:l,location_description:c,family_member_name:p}}).then(n=>(0,t.transformEstablishmentRequest)"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.MEAL.CONFIG.FRINGE_OVERLAP",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.MEAL.CONFIG.FRINGE_OVERLAP",
+  "method": "PATCH",
+  "path": "/employee/meal/config/fringe-overlap",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "active",
+    "type": "boolean",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7619326,
+   "snippet": "menhirClient.patch(n.MENHIR_ENDPOINTS.EMPLOYEE.MEAL.CONFIG.FRINGE_OVERLAP,{active:E})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.MEAL.CONFIG.SINGLE_TRANSACTION",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.MEAL.CONFIG.SINGLE_TRANSACTION",
+  "method": "POST",
+  "path": "/employee/meal/config/single-transaction",
+  "content_type": "application/json",
+  "web_function": "activateMealSinglePayment",
+  "body": [
+   {
+    "name": "payment_method_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7619219,
+   "snippet": "menhirClient.post(n.MENHIR_ENDPOINTS.EMPLOYEE.MEAL.CONFIG.SINGLE_TRANSACTION,{payment_method_id:E})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.NETWORKS.REQUEST",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.NETWORKS.REQUEST",
+  "method": "POST",
+  "path": "/employee/networks/establishments/request",
+  "content_type": "application/json",
+  "web_function": "requestNetworkEstablishment",
+  "body": [
+   {
+    "name": "<payload>",
+    "type": "object",
+    "required": true,
+    "notes": "passed through unchanged from caller, likely same shape as ESTABLISHMENTS.REQUEST"
+   }
+  ],
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8028016,
+   "snippet": "menhirClient.post(s.MENHIR_ENDPOINTS.EMPLOYEE.NETWORKS.REQUEST,t)"
+  }
+ },
+ {
+  "id": "DELETE_EMPLOYEE.PAYMENTS.METHODS.DELETE",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.PAYMENTS.METHODS.DELETE",
+  "method": "DELETE",
+  "path": "/employee/payments/methods/:paymentMethodId",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 8586428,
+   "snippet": "menhirClient.delete((0,E.endpointFor)(E.MENHIR_ENDPOINTS.EMPLOYEE.PAYMENTS.METHODS.DELETE,t))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.PAYMENTS.METHODS.PAYMENT_REQUEST",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.PAYMENTS.METHODS.PAYMENT_REQUEST",
+  "method": "POST",
+  "path": "/employee/payments/methods/:paymentMethodId/payment-request",
+  "content_type": "application/json",
+  "web_function": "createPaymentIntent",
+  "body": [
+   {
+    "name": "<amount>",
+    "type": "unknown",
+    "required": true,
+    "notes": "raw 'amount' arg sent as entire body (likely Money object)"
+   }
+  ],
+  "body_status": "derived_partial",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{payment_request:{provider_payment_data:{client_secret}}}",
+  "notes": "Stripe confirmCardPayment follows; not MCP-able.",
+  "evidence": {
+   "offset": 8586238,
+   "snippet": "menhirClient.post((0,E.endpointFor)(E.MENHIR_ENDPOINTS.EMPLOYEE.PAYMENTS.METHODS.PAYMENT_REQUEST,t),o).then(t=>({clientSecret:t.payment_request.provider_payment_data.client_secret}))"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.PAYMENTS.METHODS.SETUP",
+  "category": "Refeição (meal) / créditos / rede",
+  "key": "EMPLOYEE.PAYMENTS.METHODS.SETUP",
+  "method": "POST",
+  "path": "/employee/payments/methods/setup",
+  "content_type": "application/json",
+  "web_function": "getPaymentMethodIntent(purpose)",
+  "body": [
+   {
+    "name": "purpose",
+    "type": "string",
+    "required": true,
+    "notes": "enum not resolved (constant c.PAYMENT etc.)"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{client_secret ...} -> Stripe confirmCardSetup",
+  "notes": "Stripe card setup; requires browser Stripe.js -> not MCP-able.",
+  "evidence": {
+   "offset": 8585939,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.PAYMENTS.METHODS.SETUP,{purpose:o}).then(n=>(0,t.transformPaymentMethodIntent)"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.INSURANCES.COVERED_MEMBER",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.COVERED_MEMBER",
+  "method": "PATCH",
+  "path": "/employee/insurances/:id/:familyMemberId",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "payment_type",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7896841,
+   "snippet": "menhirClient.patch((0,l.endpointFor)(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.COVERED_MEMBER,e,n),{payment_type:t})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.COVERED_MEMBER",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.COVERED_MEMBER",
+  "method": "POST",
+  "path": "/employee/insurances/:id/:familyMemberId",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "payment_type",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "use_grace_period",
+    "type": "boolean",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7897019,
+   "snippet": "menhirClient.post((0,l.endpointFor)(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.COVERED_MEMBER,e,n),{payment_type:t,use_grace_period:o})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.REMOVE_PERSON_FROM_POLICY",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.REMOVE_PERSON_FROM_POLICY",
+  "method": "POST",
+  "path": "/employee/insurances/exclusions",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "person_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7897312,
+   "snippet": "menhirClient.post((0,l.endpointFor)(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.REMOVE_PERSON_FROM_POLICY),{policy_id:e,person_id:n})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.CONFIRM_OPT_IN",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.CONFIRM_OPT_IN",
+  "method": "POST",
+  "path": "/employee/insurances/opt-in/confirm",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "family_member_ids",
+    "type": "string[]",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7898870,
+   "snippet": "menhirClient.post(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.CONFIRM_OPT_IN,{policy_id:e,family_member_ids:n})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.PLAN_ESTIMATIONS",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.PLAN_ESTIMATIONS",
+  "method": "POST",
+  "path": "/employee/insurances/opt-in/estimate",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "family_members_ids",
+    "type": "string[]",
+    "required": true,
+    "notes": "note plural 'members' here"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7898642,
+   "snippet": "menhirClient.post((0,l.endpointFor)(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.PLAN_ESTIMATIONS),{policy_id:e,family_members_ids:n}).then(e=>(0,p.transformInsuranceAvailablePlan)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.REMOVE_FROM_POLICY",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.REMOVE_FROM_POLICY",
+  "method": "POST",
+  "path": "/employee/insurances/opt-out",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7897171,
+   "snippet": "menhirClient.post((0,l.endpointFor)(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.REMOVE_FROM_POLICY),{policy_id:e})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.PLAN_SIMULATION",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.PLAN_SIMULATION",
+  "method": "POST",
+  "path": "/employee/insurances/simulation",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "persons",
+    "type": "array<person minus 'files'>",
+    "required": true,
+    "notes": "person = {id?,type,full_name,short_name,tax_id?,gender,birth_date,selected}"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{simulation}",
+  "evidence": {
+   "offset": 7899111,
+   "snippet": "menhirClient.post((0,l.endpointFor)(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.PLAN_SIMULATION),{policy_id:n,persons:t.map(n=>(0,o.default)(n,e))}).then(e=>(0,p.transformPlanSimulation)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.PLAN_CONFIRMATION",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.PLAN_CONFIRMATION",
+  "method": "POST",
+  "path": "/employee/insurances/simulation/confirm",
+  "content_type": "multipart/form-data",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "payment_method",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "persons[<i>][id]",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "persons[<i>][type]",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "persons[<i>][full_name]",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "persons[<i>][short_name]",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "persons[<i>][tax_id]",
+    "type": "string",
+    "required": false
+   },
+   {
+    "name": "persons[<i>][gender]",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "persons[<i>][birth_date]",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "persons[<i>][selected]",
+    "type": "boolean",
+    "required": true
+   },
+   {
+    "name": "persons[<i>][files][<j>]",
+    "type": "file",
+    "required": false
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "getFormDataFromObject(...,'',true) => indexed array keys persons[0][...]",
+  "evidence": {
+   "offset": 7900120,
+   "snippet": "menhirClient.post((0,l.endpointFor)(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.PLAN_CONFIRMATION),n,{headers:{'Content-Type':'multipart/form-data'}})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.PLAN_ELIGIBILITY",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.PLAN_ELIGIBILITY",
+  "method": "POST",
+  "path": "/employee/insurances/simulation/eligibility",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "persons",
+    "type": "array<{type,full_name,short_name,tax_id,gender,birth_date}>",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{eligibility}",
+  "evidence": {
+   "offset": 7899504,
+   "snippet": "menhirClient.post((0,l.endpointFor)(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.PLAN_ELIGIBILITY),t).then(e=>(0,p.transformPlanEligibility)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.INSURANCES.UPGRADE_OPTIONS",
+  "category": "Seguros",
+  "key": "EMPLOYEE.INSURANCES.UPGRADE_OPTIONS",
+  "method": "POST",
+  "path": "/employee/insurances/upgrade-options",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "policy_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "payment_method",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "family_member_ids",
+    "type": "string[]",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7897980,
+   "snippet": "menhirClient.post(l.MENHIR_ENDPOINTS.EMPLOYEE.INSURANCES.UPGRADE_OPTIONS,{policy_id:e,payment_method:n,family_member_ids:t})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.BUDGETS.VOUCHERS.CHILDCARE",
+  "category": "Vouchers (creche, educação, mobilidade)",
+  "key": "EMPLOYEE.BUDGETS.VOUCHERS.CHILDCARE",
+  "method": "POST",
+  "path": "/employee/budgets/:budgetEmployeeId/vouchers/childcare",
+  "content_type": "application/json",
+  "web_function": "submitChildcareVoucher",
+  "body": [
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "school_id",
+    "type": "string",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "idempotency_key": "Idempotency-Key: <uuid v4> header sent by web",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7336890,
+   "snippet": "menhirClient.post((0,E.endpointFor)(E.MENHIR_ENDPOINTS.EMPLOYEE.BUDGETS.VOUCHERS.CHILDCARE,t),{amount:{amount:o.amount,currency:o.currency},school_id:l},p)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.VOUCHERS.ROOT",
+  "category": "Vouchers (creche, educação, mobilidade)",
+  "key": "EMPLOYEE.VOUCHERS.ROOT",
+  "method": "POST",
+  "path": "/employee/vouchers/:type",
+  "content_type": "application/json",
+  "web_function": "createVoucher",
+  "path_enum": {
+   "type": [
+    "childcare",
+    "education"
+   ]
+  },
+  "body": [
+   {
+    "name": "voucher.family_member_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "voucher.establishment_id",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "voucher.amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   },
+   {
+    "name": "voucher.confirm_voucher_creation",
+    "type": "string",
+    "required": false,
+    "notes": "literally 'confirm_voucher_creation' when user confirms after a warning, else omitted"
+   }
+  ],
+  "body_status": "derived",
+  "idempotency_key": "Idempotency-Key: <uuid v4> header sent by web",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "{voucher}",
+  "evidence": {
+   "offset": 7580860,
+   "snippet": "menhirClient.post((0,o.endpointFor)(o.MENHIR_ENDPOINTS.EMPLOYEE.VOUCHERS.ROOT,O),{voucher:{family_member_id:u,establishment_id:h,amount:{amount:c.amount,currency:c.currency},confirm_voucher_creation:E}},s).then(n=>n)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.WELFARE.ALLOCATION",
+  "category": "Welfare (IT) / fringe",
+  "key": "EMPLOYEE.WELFARE.ALLOCATION",
+  "method": "POST",
+  "path": "/employee/welfare/allocations",
+  "content_type": "application/json",
+  "web_function": "submitWelfareAllocation",
+  "body": [
+   {
+    "name": "category_slug",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "sub_category_slug",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "beneficiary",
+    "type": "string",
+    "required": true,
+    "notes": "beneficiary id/value from GET welfare/beneficiaries"
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7666066,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.WELFARE.ALLOCATION,t)"
+  }
+ },
+ {
+  "id": "DELETE_EMPLOYEE.WELFARE.ALLOCATIONS.DETAIL",
+  "category": "Welfare (IT) / fringe",
+  "key": "EMPLOYEE.WELFARE.ALLOCATIONS.DETAIL",
+  "method": "DELETE",
+  "path": "/employee/welfare/allocations/:id",
+  "content_type": "none",
+  "body": [],
+  "body_status": "no_body",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7666464,
+   "snippet": "menhirClient.delete((0,E.endpointFor)(E.MENHIR_ENDPOINTS.EMPLOYEE.WELFARE.ALLOCATIONS.DETAIL,t))"
+  }
+ },
+ {
+  "id": "?_EMPLOYEE.WELFARE.ALLOCATION_DETAIL",
+  "category": "Welfare (IT) / fringe",
+  "key": "EMPLOYEE.WELFARE.ALLOCATION_DETAIL",
+  "method": "unknown",
+  "path": "/employee/welfare/allocations/:id",
+  "content_type": "unknown",
+  "body_status": "unverified",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "notes": "Duplicate constant of ALLOCATIONS.DETAIL; never referenced."
+ },
+ {
+  "id": "POST_EMPLOYEE.WELFARE.ALLOCATIONS.INVOICE",
+  "category": "Welfare (IT) / fringe",
+  "key": "EMPLOYEE.WELFARE.ALLOCATIONS.INVOICE",
+  "method": "POST",
+  "path": "/employee/welfare/allocations/:id/invoice",
+  "content_type": "multipart/form-data",
+  "body": [
+   {
+    "name": "file",
+    "type": "file",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7666805,
+   "snippet": "menhirClient.post((0,E.endpointFor)(E.MENHIR_ENDPOINTS.EMPLOYEE.WELFARE.ALLOCATIONS.INVOICE,t),O,{headers:{'Content-Type':'multipart/form-data'}})"
+  }
+ },
+ {
+  "id": "PATCH_EMPLOYEE.WELFARE.CONFIG.AUTO_CONVERT",
+  "category": "Welfare (IT) / fringe",
+  "key": "EMPLOYEE.WELFARE.CONFIG.AUTO_CONVERT",
+  "method": "PATCH",
+  "path": "/employee/welfare/config/auto-convert",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "active",
+    "type": "boolean",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7667174,
+   "snippet": "menhirClient.patch(E.MENHIR_ENDPOINTS.EMPLOYEE.WELFARE.CONFIG.AUTO_CONVERT,{active:t})"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.WELFARE.FRINGE_TOPUP",
+  "category": "Welfare (IT) / fringe",
+  "key": "EMPLOYEE.WELFARE.FRINGE_TOPUP",
+  "method": "POST",
+  "path": "/employee/welfare/fringe/topup",
+  "content_type": "application/json",
+  "web_function": "submitWelfareFringeTopup",
+  "body": [
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "response": "(mock) {topup:{amount,operation_id}}",
+  "evidence": {
+   "offset": 7666568,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.WELFARE.FRINGE_TOPUP,t)"
+  }
+ },
+ {
+  "id": "POST_EMPLOYEE.WELFARE.FRINGE_TOPUP_SIMULATE",
+  "category": "Welfare (IT) / fringe",
+  "key": "EMPLOYEE.WELFARE.FRINGE_TOPUP_SIMULATE",
+  "method": "POST",
+  "path": "/employee/welfare/fringe/topup/simulate",
+  "content_type": "application/json",
+  "body": [
+   {
+    "name": "amount",
+    "type": "Money{amount:int cents,currency:'EUR'}",
+    "required": true
+   }
+  ],
+  "body_status": "derived",
+  "sca": {
+   "applies": "possible",
+   "level": "generic (menhirClient interceptor applies to every request; server decides)"
+  },
+  "evidence": {
+   "offset": 7666645,
+   "snippet": "menhirClient.post(E.MENHIR_ENDPOINTS.EMPLOYEE.WELFARE.FRINGE_TOPUP_SIMULATE,t)"
+  }
+ }
+]

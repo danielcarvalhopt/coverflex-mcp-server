@@ -1,0 +1,107 @@
+[
+  {
+    "method": "POST",
+    "path": "/employee/cards/:id/sensitive-details",
+    "reason": "Card PAN/CVV. The bundle posts a session key and returns card secrets; never expose that to the model."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/cards/:id/sensitive-pin",
+    "reason": "Card PIN view. Excluded even though the call is a POST."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/card/:cardId/pin",
+    "reason": "PIN set needs client-side encryption (encrypted_pin, iv, session_id). Not safe to perform from an MCP tool."
+  },
+  {
+    "method": "?",
+    "path": "/employee/card/pin/one-time-token",
+    "reason": "PIN one-time token. Card secret, and the web bundle never calls it."
+  },
+  {
+    "method": "?",
+    "path": "/employee/card/pin/set",
+    "reason": "Legacy PIN set. Card secret / mobile-only, unused by the web bundle."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/payments/methods/setup",
+    "reason": "Starts a Stripe card setup that must be confirmed in the browser with Stripe.js. Card data never goes through this server."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/payments/methods/:paymentMethodId/payment-request",
+    "reason": "Followed by Stripe confirmCardPayment. Needs card encryption in the browser."
+  },
+  {
+    "method": "?",
+    "path": "/employee/sca/send-otp",
+    "reason": "Constant is unused. The web app resends a code by repeating the original request, which returns 401 SCA or 429."
+  },
+  {
+    "method": "?",
+    "path": "/employee/card/apple-wallet-extension-token",
+    "reason": "Method unknown. Mobile wallet flow, never referenced by the web bundle."
+  },
+  {
+    "method": "?",
+    "path": "/employee/card/time-based-otp",
+    "reason": "Method unknown. Mobile wallet flow, never referenced by the web bundle."
+  },
+  {
+    "method": "?",
+    "path": "/employee/salary/ewa/requests",
+    "reason": "Method unknown. Constant never referenced in the web bundle."
+  },
+  {
+    "method": "?",
+    "path": "/employee/notifications/tokens",
+    "reason": "Method unknown. Push-token registration is mobile-only; the web stub does not call it."
+  },
+  {
+    "method": "?",
+    "path": "/employee/charges",
+    "reason": "Method unknown. Constant never referenced in the web bundle."
+  },
+  {
+    "method": "?",
+    "path": "/employee/welfare/allocations/:id",
+    "reason": "Duplicate of DELETE /employee/welfare/allocations/:id. The unknown-method constant is unused."
+  },
+  {
+    "method": "?",
+    "path": "/candidate/offers/:offer_id/pdf",
+    "reason": "Candidate pre-hire offer flow, not an employee action."
+  },
+  {
+    "method": "POST",
+    "path": "/candidate/auth/exchange",
+    "reason": "Candidate pre-hire offer flow, not an employee action."
+  },
+  {
+    "method": "POST",
+    "path": "/candidate/offers/:offer_id/benefits-simulation",
+    "reason": "Candidate pre-hire offer flow, not an employee action."
+  },
+  {
+    "method": "POST",
+    "path": "/candidate/offers/:offer_id/insurance/cost-by-age",
+    "reason": "Candidate pre-hire offer flow, not an employee action."
+  },
+  {
+    "method": "POST",
+    "path": "/candidate/offers/:offer_id/insurance/family-simulation",
+    "reason": "Candidate pre-hire offer flow, not an employee action."
+  },
+  {
+    "method": "POST",
+    "path": "/candidate/offers/:offer_id/response",
+    "reason": "Candidate pre-hire offer flow, not an employee action."
+  },
+  {
+    "method": "POST",
+    "path": "/candidate/offers/:offer_id/tax-profile",
+    "reason": "Candidate pre-hire offer flow, not an employee action."
+  }
+]

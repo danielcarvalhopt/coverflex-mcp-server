@@ -35,6 +35,7 @@ export interface SCAChallenge {
   operation_id: string;
   otp_channel: string;
   send_to: string;
+  action?: string;
 }
 
 export interface SCAAuthenticateRequest {
