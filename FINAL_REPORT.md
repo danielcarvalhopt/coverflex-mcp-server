@@ -1,6 +1,6 @@
 # Coverflex MCP
 
-Repository: https://cursor.com/codebase/the-user/tmp-942d18cad2a13de8
+Repository: https://cursor.com/codebase/the-user/coverflex-mcp-server
 
 ## Live test (PT employee)
 
