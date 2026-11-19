@@ -8,7 +8,10 @@ Repository: https://cursor.com/codebase/the-user/coverflex-mcp-server
 
 Confirmed shapes:
 
-- `POST /employee/sessions` 201 is `{token, refresh_token}`. 202 is `{otp_channel, phone_last_digits}` (seen as `sms` / `000`).
+- `POST /employee/sessions` 201 is `{token, refresh_token}`. 202 is `{otp_channel, phone_last_digits}` (seen as `sms` / `000`). With a saved `user_agent_token`, the same call returns 201 and does not send an SMS.
+- `POST /employee/sessions/renew` is `Authorization: Bearer <refresh_token>` and no body. Live response is **200** `{"data":{"access_token","refresh_token"}}`. The refresh token is single-use. The client accepts any 2xx, reads `data.access_token` / `data.refresh_token`, and falls back to top-level `token` / `refresh_token`. `user_agent_token` is kept.
+- Access tokens last about 30 minutes (JWT `exp`). Refresh tokens last about 7 days. `user_agent_token` lasts about 90 days. The client renews when `exp` is within 60 seconds, without checking the signature.
+- Recovery order: renew, then login with `{email, password, user_agent_token}`. A 201 from that login is silent. A 202 is the one SMS-capable login for the process and is returned as `otp_required`.
 - `POST /employee/sessions/trust-user-agent` 201 is `{token, refresh_token, user_agent_token}`. The server saves all three.
 - `GET /employee/movements/history` can return 401 SCA with claim `transaction_history` and `otp_channel: sms`. The tool result includes `action`, `otp_channel`, `operation_id`, `send_to`, and `http_status`.
 - `GET /employee/operations/:id` wraps `{operation:{...}}`. `GET /v2/employee/operations/:id` is the operation at the top level.
@@ -21,7 +24,7 @@ Auth behavior after the live pass:
 - A 202 stops the tool. The result is `otp_required` with the channel and the last digits, and it names `coverflex_submit_otp`.
 - `coverflex_submit_otp` posts `{email, password, otp}` even when this process never logged in. It does not call login first, because that would send another SMS and invalidate the code. After 201 it trusts the user agent.
 - Automatic login runs at most once per process. A failed refresh reports `session expired, OTP may be required` and does not log in again.
-- A plain 401 with an empty body and no `WWW-Authenticate` (seen on `/employee/charges` while the same token worked elsewhere) is returned as status 401 after one refresh. It does not start a login.
+- A 401 that is not SCA renews once and retries. If the retry is still 401, that endpoint's status and body are returned and the session is not marked expired. `/employee/charges` does this with a valid web token: `401 {"error":{"message":"Invalid token"}}`. Its description says it is probably mobile-only or needs another auth.
 
 Tool errors now include the HTTP status and the parsed body. Every GET tool takes an optional `query` object.
 
@@ -64,7 +67,6 @@ Candidate POST paths are not in the 120-row spec. They are excluded as pre-hire 
 
 ## Still unchecked on the live API
 
-- Renew's response body. Login's 201 shape is confirmed. The bundle also mentions an axios `{data:{access_token, refresh_token}}` wrapper, which this server does not unwrap.
 - Writes, including the reimbursement multipart flow, `pending_orders`, and the approval email.
 - The 10MB upload limit is a local guard, not a bundle value.
 - Idempotency keys are sent. They are not regenerated after a non-409 4xx.

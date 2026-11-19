@@ -2,7 +2,6 @@ import { promises as fs } from 'fs';
 import { dirname } from 'path';
 import type {
   AuthTokens,
-  LoginResponse201,
   LoginResponse202,
   TrustUserAgentResponse,
   SCAChallenge,
@@ -126,9 +125,14 @@ export class CoverflexClient {
   private language: string;
   private tokens: AuthTokens | null = null;
   private pendingOTP: LoginResponse202 | null = null;
-  /** Automatic login runs at most once per process so a 202 cannot send a second SMS. */
-  private automaticLoginStarted = false;
-  private sessionExpired = false;
+  /**
+   * A login that can send an SMS runs at most once per process.
+   * A trusted-device login (user_agent_token, 201) does not count.
+   * A 202 does: that response is what sends the SMS.
+   */
+  private smsLoginConsumed = false;
+  /** Renew an access token this many ms before its JWT exp. Access tokens last ~30 min. */
+  private readonly refreshSkewMs = 60_000;
   private scaTokens = new Map<string, string>();
   private pendingSca = new Map<string, PendingScaOperation>();
   private readonly scaTtlMs = 10 * 60 * 1000;
@@ -147,14 +151,14 @@ export class CoverflexClient {
     await this.loadTokens();
     if (this.tokens?.token) return 'success';
     if (this.pendingOTP) return 'otp_required';
-    if (this.automaticLoginStarted || this.sessionExpired) {
+    if (this.smsLoginConsumed) {
       throw new CoverflexAPIError(
         'session expired, OTP may be required. No new login was started, so no extra SMS was sent. Call coverflex_submit_otp with the latest code.',
         401,
         null
       );
     }
-    this.automaticLoginStarted = true;
+    if (!this.tokens?.user_agent_token) this.smsLoginConsumed = true;
     return this.login();
   }
 
@@ -163,7 +167,7 @@ export class CoverflexClient {
       const data = await fs.readFile(this.tokenFilePath, 'utf-8');
       this.tokens = JSON.parse(data);
     } catch {
-      this.tokens = null;
+      // Keep whatever is already in memory. A missing file is not a logout.
     }
   }
 
@@ -217,26 +221,32 @@ export class CoverflexClient {
       body: JSON.stringify(payload),
     });
 
+    const body = await this.readBody(response);
     if (response.status === 201) {
-      const data = await response.json() as LoginResponse201;
-      await this.saveTokens({
-        token: data.token,
-        refresh_token: data.refresh_token,
-        user_agent_token: this.tokens?.user_agent_token,
-      });
+      const parsed = this.parseSessionTokens(body);
+      if (!parsed) {
+        throw new CoverflexAPIError(
+          'Login succeeded but the token body could not be parsed',
+          response.status,
+          body
+        );
+      }
+      await this.applySession(parsed.token, parsed.refresh_token);
+      this.pendingOTP = null;
       return 'success';
     }
 
     if (response.status === 202) {
-      const data = await response.json() as LoginResponse202;
+      const data = body as LoginResponse202;
       this.pendingOTP = data;
+      this.smsLoginConsumed = true;
       return 'otp_required';
     }
 
     throw new CoverflexAPIError(
       `Login failed with status ${response.status}`,
       response.status,
-      await response.text()
+      body
     );
   }
 
@@ -255,14 +265,16 @@ export class CoverflexClient {
     });
 
     if (response.status === 201) {
-      const data = await response.json() as LoginResponse201;
-      await this.saveTokens({
-        token: data.token,
-        refresh_token: data.refresh_token,
-        user_agent_token: this.tokens?.user_agent_token,
-      });
+      const parsed = this.parseSessionTokens(await response.json());
+      if (!parsed) {
+        throw new CoverflexAPIError(
+          'OTP submission failed with status 201',
+          201,
+          null
+        );
+      }
+      await this.applySession(parsed.token, parsed.refresh_token);
       this.pendingOTP = null;
-      this.sessionExpired = false;
       await this.trustUserAgent();
       return;
     }
@@ -306,41 +318,86 @@ export class CoverflexClient {
     );
   }
 
-  private async refreshToken(): Promise<void> {
-    if (!this.tokens?.refresh_token) {
-      this.sessionExpired = true;
-      throw new CoverflexAPIError(
-        'session expired, OTP may be required',
-        401,
-        { reason: 'no_refresh_token' }
-      );
-    }
+  private async applySession(token: string, refreshToken: string): Promise<void> {
+    await this.saveTokens({
+      token,
+      refresh_token: refreshToken,
+      user_agent_token: this.tokens?.user_agent_token,
+    });
+  }
 
+  /**
+   * Live renew is 200 `{"data":{"access_token","refresh_token"}}`.
+   * Any 2xx is accepted. Top-level token/refresh_token is the fallback.
+   * The body is null, matching the web client. The refresh token rotates.
+   */
+  private async tryRenew(): Promise<boolean> {
+    if (!this.tokens?.refresh_token) return false;
     const response = await fetch(`${this.baseUrl}/employee/sessions/renew`, {
       method: 'POST',
       headers: {
         ...this.getHeaders(false),
         Authorization: `Bearer ${this.tokens.refresh_token}`,
       },
-      body: JSON.stringify({}),
+      body: null,
     });
+    const body = await this.readBody(response);
+    if (response.status < 200 || response.status >= 300) return false;
+    const parsed = this.parseSessionTokens(body);
+    if (!parsed) return false;
+    await this.applySession(parsed.token, parsed.refresh_token);
+    return true;
+  }
 
-    if (response.status === 201) {
-      const data = await response.json() as LoginResponse201;
-      await this.saveTokens({
-        token: data.token,
-        refresh_token: data.refresh_token,
-        user_agent_token: this.tokens!.user_agent_token,
-      });
-      return;
+  /**
+   * Renew, then a trusted-device login. The trusted login sends no SMS when it
+   * returns 201. A 202 is the SMS, and it counts against the one-SMS guard.
+   */
+  private async recoverSession(): Promise<'renewed' | 'logged_in' | 'otp_required' | 'failed'> {
+    if (await this.tryRenew()) return 'renewed';
+    if (!this.tokens?.user_agent_token || this.smsLoginConsumed) return 'failed';
+    const result = await this.login();
+    return result === 'otp_required' ? 'otp_required' : 'logged_in';
+  }
+
+  private parseSessionTokens(body: unknown): { token: string; refresh_token: string } | null {
+    if (!body || typeof body !== 'object') return null;
+    const record = body as Record<string, unknown>;
+    const nested = record.data && typeof record.data === 'object' && !Array.isArray(record.data)
+      ? record.data as Record<string, unknown>
+      : undefined;
+    const token = this.firstString(nested?.access_token, nested?.token, record.access_token, record.token);
+    const refreshToken = this.firstString(nested?.refresh_token, record.refresh_token);
+    if (!token || !refreshToken) return null;
+    return { token, refresh_token: refreshToken };
+  }
+
+  private firstString(...values: unknown[]): string | undefined {
+    for (const value of values) {
+      if (typeof value === 'string' && value.length > 0) return value;
     }
+    return undefined;
+  }
 
-    const failure = await this.readBody(response);
-    this.sessionExpired = true;
-    throw new CoverflexAPIError(
-      'session expired, OTP may be required',
-      response.status,
-      failure
+  /** JWT exp only. The signature is not verified. Access tokens last about 30 minutes. */
+  private accessTokenExpiringSoon(): boolean {
+    const token = this.tokens?.token;
+    if (!token) return false;
+    const parts = token.split('.');
+    if (parts.length < 2) return false;
+    try {
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as { exp?: unknown };
+      if (typeof payload.exp !== 'number') return false;
+      return payload.exp * 1000 <= Date.now() + this.refreshSkewMs;
+    } catch {
+      return false;
+    }
+  }
+
+  private otpError(): CoverflexOTPRequiredError {
+    return new CoverflexOTPRequiredError(
+      this.pendingOTP?.otp_channel || '',
+      this.pendingOTP?.phone_last_digits || ''
     );
   }
 
@@ -360,21 +417,21 @@ export class CoverflexClient {
    * submitScaOtp() verifies the code and replays that request.
    */
   async call<T>(spec: OutboundRequest, retried = false): Promise<T> {
+    if (this.pendingOTP && !retried) {
+      throw this.otpError();
+    }
     if (!this.tokens?.token) {
       const auth = await this.initialize();
       if (auth === 'otp_required' || !this.tokens?.token) {
-        throw new CoverflexOTPRequiredError(
-          this.pendingOTP?.otp_channel || '',
-          this.pendingOTP?.phone_last_digits || ''
-        );
+        throw this.otpError();
       }
     }
-    if (this.sessionExpired && !retried) {
-      throw new CoverflexAPIError(
-        'session expired, OTP may be required',
-        401,
-        null
-      );
+
+    let renewedThisCall = false;
+    if (!retried && this.accessTokenExpiringSoon()) {
+      const recovered = await this.recoverSession();
+      if (recovered === 'otp_required' || !this.tokens?.token) throw this.otpError();
+      renewedThisCall = recovered === 'renewed' || recovered === 'logged_in';
     }
 
     const response = await this.executeFetch(spec);
@@ -384,9 +441,18 @@ export class CoverflexClient {
       throw this.rememberSca(spec, sca);
     }
 
-    if (response.status === 401 && !retried && this.tokens?.refresh_token && !this.sessionExpired) {
-      await this.refreshToken();
-      return this.call<T>(spec, true);
+    if (response.status === 401 && !retried && !renewedThisCall) {
+      const recovered = await this.recoverSession();
+      if (recovered === 'otp_required') throw this.otpError();
+      if (recovered === 'renewed' || recovered === 'logged_in') {
+        return this.call<T>(spec, true);
+      }
+      const rendered = data === null || data === undefined ? '' : ` ${JSON.stringify(data)}`;
+      throw new CoverflexAPIError(
+        `session expired, OTP may be required. Request failed: ${spec.method} ${spec.path} (401)${rendered}`,
+        401,
+        data
+      );
     }
 
     if (!response.ok) {

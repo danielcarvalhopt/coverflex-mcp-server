@@ -10,6 +10,12 @@ import { buildToolDefinitions, dispatchTool } from '../src/write/registry.js';
 const BASE_URL = 'https://menhir-api.coverflex.com/api';
 const server = setupServer();
 
+function jwt(exp: number): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ exp })).toString('base64url');
+  return `${header}.${payload}.sig`;
+}
+
 describe('live PT fixes', () => {
   let client: CoverflexClient;
   let tokenFilePath: string;
@@ -147,10 +153,48 @@ describe('live PT fixes', () => {
     expect(cms).toEqual({ ok: true, data: { result: [] } });
   });
 
-  it('reports a plain 401 after a successful refresh without logging in again', async () => {
+  it('renews with the live 200 data.access_token shape and keeps user_agent_token', async () => {
+    await fs.writeFile(tokenFilePath, JSON.stringify({
+      token: 'stale-access',
+      refresh_token: 'stale-refresh',
+      user_agent_token: 'ua-90d',
+    }));
+    let renewBody = 'unset';
+    server.use(
+      http.post(`${BASE_URL}/employee/sessions/renew`, async ({ request }) => {
+        expect(request.headers.get('Authorization')).toBe('Bearer stale-refresh');
+        renewBody = await request.text();
+        return HttpResponse.json(
+          { data: { access_token: 'access-30m', refresh_token: 'refresh-7d' } },
+          { status: 200 }
+        );
+      }),
+      http.get(`${BASE_URL}/employee/pockets`, () => {
+        return HttpResponse.json({ error: 'unauthorized' }, { status: 401 });
+      }),
+      http.get(`${BASE_URL}/employee/company`, ({ request }) => {
+        expect(request.headers.get('Authorization')).toBe('Bearer access-30m');
+        return HttpResponse.json({ id: 'co' });
+      })
+    );
+
+    const first = await dispatchTool('coverflex_get_employee_pockets', {}, client) as { status?: number };
+    expect(first.status).toBe(401);
+    expect(renewBody).toBe('');
+    const saved = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
+    expect(saved).toEqual({
+      token: 'access-30m',
+      refresh_token: 'refresh-7d',
+      user_agent_token: 'ua-90d',
+    });
+
+    const second = await dispatchTool('coverflex_get_employee_company', {}, client);
+    expect(second).toEqual({ ok: true, data: { id: 'co' } });
+  });
+
+  it('does not mark the session expired when charges stays 401 after a successful renew', async () => {
     let sessions = 0;
     let renews = 0;
-    let charges = 0;
     server.use(
       http.post(`${BASE_URL}/employee/sessions`, () => {
         sessions += 1;
@@ -158,32 +202,122 @@ describe('live PT fixes', () => {
       }),
       http.post(`${BASE_URL}/employee/sessions/renew`, () => {
         renews += 1;
-        return HttpResponse.json({ token: 'access_2', refresh_token: 'refresh_2' }, { status: 201 });
+        return HttpResponse.json(
+          { data: { access_token: 'access_2', refresh_token: 'refresh_2' } },
+          { status: 200 }
+        );
       }),
       http.get(`${BASE_URL}/employee/charges`, () => {
-        charges += 1;
-        return new HttpResponse(null, { status: 401 });
+        return HttpResponse.json({ error: { message: 'Invalid token' } }, { status: 401 });
+      }),
+      http.get(`${BASE_URL}/employee/pockets`, ({ request }) => {
+        expect(request.headers.get('Authorization')).toBe('Bearer access_2');
+        return HttpResponse.json([{ id: 'meals' }]);
       })
     );
 
-    const result = await dispatchTool('coverflex_get_employee_charges', {}, client) as {
+    const charges = await dispatchTool('coverflex_get_employee_charges', {}, client) as {
       ok: boolean;
       status?: number;
       body?: unknown;
+      error: string;
     };
-    expect(result.ok).toBe(false);
-    expect(result.status).toBe(401);
-    expect(result.body).toBeNull();
+    expect(charges.ok).toBe(false);
+    expect(charges.status).toBe(401);
+    expect(charges.body).toEqual({ error: { message: 'Invalid token' } });
+    expect(charges.error).not.toMatch(/session expired/);
     expect(sessions).toBe(1);
     expect(renews).toBe(1);
-    expect(charges).toBe(2);
+
+    const pockets = await dispatchTool('coverflex_get_employee_pockets', {}, client);
+    expect(pockets).toEqual({ ok: true, data: [{ id: 'meals' }] });
+    expect(sessions).toBe(1);
+    expect(renews).toBe(1);
   });
 
-  it('does not log in again when refresh fails', async () => {
+  it('falls back to a silent trusted-device login when renew fails', async () => {
     await fs.writeFile(tokenFilePath, JSON.stringify({
       token: 'stale',
       refresh_token: 'stale_refresh',
-      user_agent_token: 'ua',
+      user_agent_token: 'ua-trusted',
+    }));
+    let sessions = 0;
+    let loginBody: Record<string, unknown> = {};
+    server.use(
+      http.post(`${BASE_URL}/employee/sessions/renew`, () => {
+        return HttpResponse.json({ error: 'expired' }, { status: 401 });
+      }),
+      http.post(`${BASE_URL}/employee/sessions`, async ({ request }) => {
+        sessions += 1;
+        loginBody = await request.json() as Record<string, unknown>;
+        return HttpResponse.json(
+          { token: 'silent-access', refresh_token: 'silent-refresh' },
+          { status: 201 }
+        );
+      }),
+      http.get(`${BASE_URL}/employee/pockets`, ({ request }) => {
+        if (request.headers.get('Authorization') !== 'Bearer silent-access') {
+          return HttpResponse.json({ error: 'unauthorized' }, { status: 401 });
+        }
+        return HttpResponse.json([{ id: 'meals' }]);
+      })
+    );
+
+    const result = await dispatchTool('coverflex_get_employee_pockets', {}, client);
+    expect(loginBody).toEqual({
+      email: 'pt@example.com',
+      password: 'secret',
+      user_agent_token: 'ua-trusted',
+    });
+    expect(result).toEqual({ ok: true, data: [{ id: 'meals' }] });
+    expect(sessions).toBe(1);
+    const saved = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
+    expect(saved.user_agent_token).toBe('ua-trusted');
+    expect(saved.token).toBe('silent-access');
+  });
+
+  it('reports otp_required once when the trusted-device login returns 202', async () => {
+    await fs.writeFile(tokenFilePath, JSON.stringify({
+      token: 'stale',
+      refresh_token: 'stale_refresh',
+      user_agent_token: 'ua-trusted',
+    }));
+    let sessions = 0;
+    server.use(
+      http.post(`${BASE_URL}/employee/sessions/renew`, () => {
+        return HttpResponse.json({ error: 'expired' }, { status: 401 });
+      }),
+      http.post(`${BASE_URL}/employee/sessions`, () => {
+        sessions += 1;
+        return HttpResponse.json(
+          { otp_channel: 'sms', phone_last_digits: '000' },
+          { status: 202 }
+        );
+      }),
+      http.get(`${BASE_URL}/employee/pockets`, () => {
+        return HttpResponse.json({ error: 'unauthorized' }, { status: 401 });
+      })
+    );
+
+    const first = await dispatchTool('coverflex_get_employee_pockets', {}, client) as {
+      otp_required?: boolean;
+      otp_channel?: string;
+      phone_last_digits?: string;
+    };
+    expect(first.otp_required).toBe(true);
+    expect(first.otp_channel).toBe('sms');
+    expect(first.phone_last_digits).toBe('000');
+    expect(sessions).toBe(1);
+
+    const second = await dispatchTool('coverflex_get_employee_pockets', {}, client) as { otp_required?: boolean };
+    expect(second.otp_required).toBe(true);
+    expect(sessions).toBe(1);
+  });
+
+  it('does not send an SMS login when renew fails and there is no user_agent_token', async () => {
+    await fs.writeFile(tokenFilePath, JSON.stringify({
+      token: 'stale',
+      refresh_token: 'stale_refresh',
     }));
     let sessions = 0;
     server.use(
@@ -207,9 +341,42 @@ describe('live PT fixes', () => {
     expect(result.status).toBe(401);
     expect(sessions).toBe(0);
 
-    const again = await dispatchTool('coverflex_get_employee_pockets', {}, client) as { error: string };
-    expect(again.error).toMatch(/session expired, OTP may be required/);
+    await dispatchTool('coverflex_get_employee_pockets', {}, client);
     expect(sessions).toBe(0);
+  });
+
+  it('renews before the call when the access token expires within 60 seconds', async () => {
+    const expiring = jwt(Math.floor(Date.now() / 1000) + 30);
+    const fresh = jwt(Math.floor(Date.now() / 1000) + 30 * 60);
+    await fs.writeFile(tokenFilePath, JSON.stringify({
+      token: expiring,
+      refresh_token: 'refresh-7d',
+      user_agent_token: 'ua-90d',
+    }));
+    let renews = 0;
+    server.use(
+      http.post(`${BASE_URL}/employee/sessions/renew`, async ({ request }) => {
+        renews += 1;
+        expect(await request.text()).toBe('');
+        expect(request.headers.get('Authorization')).toBe('Bearer refresh-7d');
+        return HttpResponse.json(
+          { data: { access_token: fresh, refresh_token: 'refresh-rotated' } },
+          { status: 200 }
+        );
+      }),
+      http.get(`${BASE_URL}/employee/pockets`, ({ request }) => {
+        expect(request.headers.get('Authorization')).toBe(`Bearer ${fresh}`);
+        return HttpResponse.json([{ id: 'meals' }]);
+      })
+    );
+
+    const result = await dispatchTool('coverflex_get_employee_pockets', {}, client);
+    expect(result).toEqual({ ok: true, data: [{ id: 'meals' }] });
+    expect(renews).toBe(1);
+    const saved = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
+    expect(saved.token).toBe(fresh);
+    expect(saved.refresh_token).toBe('refresh-rotated');
+    expect(saved.user_agent_token).toBe('ua-90d');
   });
 
   it('returns the transaction_history SCA claim from movements history', async () => {
@@ -280,5 +447,8 @@ describe('live PT fixes', () => {
     expect(byName.get('coverflex_get_employee_pension_funds')?.description).toMatch(/filters\[search\]/);
     expect(byName.get('coverflex_get_employee_savings')?.description).toMatch(/month/);
     expect(byName.get('coverflex_get_v2_employee_forms_id')?.description).toMatch(/product_id/);
+    expect(byName.get('coverflex_get_employee_charges')?.description).toMatch(
+      /returns 401 Invalid token for web-channel tokens in live test \(PT\); probably mobile-only or needs another auth/
+    );
   });
 });

@@ -142,6 +142,9 @@ function readDescription(endpoint: ReadEndpoint): string {
   if (MOBILE_ONLY.has(endpoint.path)) {
     notes.push('mobile-app only: live test returned 400 because these need device parameters the web session does not send.');
   }
+  if (endpoint.path === '/employee/charges') {
+    notes.push('returns 401 Invalid token for web-channel tokens in live test (PT); probably mobile-only or needs another auth');
+  }
   return notes.join(' ');
 }
 

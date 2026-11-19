@@ -47,9 +47,17 @@ Login is `POST /employee/sessions`. A 201 returns `{ "token", "refresh_token" }`
 }
 ```
 
-Call `coverflex_submit_otp` with `{ "otp": "123456" }`. That posts `{ "email", "password", "otp" }` directly. It does not start another login, so it does not send a second SMS. The SMS can arrive late, and the code expires. Each new login request invalidates the previous code, so do not retry the original tool while you are waiting for the SMS. This process sends that automatic login at most once. If the refresh token later fails, the tool reports `session expired, OTP may be required` and does not log in again.
+Call `coverflex_submit_otp` with `{ "otp": "123456" }`. That posts `{ "email", "password", "otp" }` directly. It does not start another login, so it does not send a second SMS. The SMS can arrive late, and the code expires. Each new login request invalidates the previous code, so do not retry the original tool while you are waiting for the SMS. This process sends at most one login that can trigger an SMS. A trusted-device login that returns 201 does not count.
 
-A successful OTP is followed by `POST /employee/sessions/trust-user-agent`. The live 201 body is `{ "token", "refresh_token", "user_agent_token" }`. All three are saved, and later logins send `user_agent_token`.
+A successful OTP is followed by `POST /employee/sessions/trust-user-agent`. The live 201 body is `{ "token", "refresh_token", "user_agent_token" }`. All three are saved. Later logins send `user_agent_token` and, on a trusted device, return 201 with no SMS.
+
+## Session lifetime
+
+The access token is a JWT and lasts about 30 minutes. The refresh token lasts about 7 days and rotates on every renew. `user_agent_token` lasts about 90 days and is kept across renews.
+
+`POST /employee/sessions/renew` sends `Authorization: Bearer <refresh_token>` and no body. Live response is **200** `{"data":{"access_token","refresh_token"}}`. The client accepts any 2xx and also a top-level `token` / `refresh_token`. It renews on its own when the access token's `exp` is within 60 seconds.
+
+If renew fails, the client logs in with `{email, password, user_agent_token}`. That is silent when it returns 201. Only a 202 is reported as `otp_required`, and that is the response that sends an SMS. A 401 from one endpoint, including `/employee/charges`, does not mark the whole session expired: the client renews once, retries, and if that retry is still 401 it returns that endpoint's error.
 
 ## Errors and query strings
 
