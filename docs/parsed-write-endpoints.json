@@ -1,0 +1,735 @@
+{
+  "source": "Parsed from docs/source/endpoints_table_2a01.md",
+  "date": "2026-11-19",
+  "total_write_endpoints": 91,
+  "endpoints": [
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.DETAIL.ROOT",
+      "methods": "PATCH",
+      "allMethods": "GET, PATCH",
+      "path": "/employee/:userId",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.DETAIL.PHONE",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/:userId/phone",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.DETAIL.PROFILE.ADDRESS_INFORMATION",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/:userId/profile/address-information",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.DETAIL.PROFILE.PERSONAL_INFORMATION",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/:userId/profile/personal-information",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.DETAIL.REVIEW",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/:userId/review",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.DETAIL.UPDATE_EMAIL",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/:userId/update_email",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.ACCOUNTS.SWITCH",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/accounts/switch",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "EMPLOYEE.BENEFITS.OPTIN",
+      "methods": "PUT",
+      "allMethods": "GET, PUT",
+      "path": "/employee/benefits/opt-in",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.FAMILY_MEMBER",
+      "methods": "POST",
+      "allMethods": "GET, POST",
+      "path": "/employee/budgets/:budgetEmployeeId/member",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Vouchers (creche, educação, mobilidade)",
+      "key": "EMPLOYEE.BUDGETS.VOUCHERS.CHILDCARE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/budgets/:budgetEmployeeId/vouchers/childcare",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.APPLY",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/budgets/:budgetId/applications",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.CANCEL",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/budgets/:budgetId/applications/:applicationId/cancel",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.APPLICATIONS.FILES",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/budgets/applications/files",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.ROOT",
+      "methods": "DELETE, POST",
+      "allMethods": "DELETE, GET, POST",
+      "path": "/employee/card",
+      "confidence": "verified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.PIN.SET",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/card/:cardId/pin",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.DETAIL",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/card/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.3D_SECURE.APPROVE",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/card/3d-secure/:authorizationId/approve",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.3D_SECURE.REJECT",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/card/3d-secure/:authorizationId/reject",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.ACTIVATE",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/card/activate/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.LOCK",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/card/lock/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.REQUEST_PIN_SMS",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/card/request-pin-sms/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.UNLOCK",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/card/unlock/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "CARD_ENDPOINTS.SENSITIVE_DETAILS",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/cards/:id/sensitive-details",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "CARD_ENDPOINTS.SENSITIVE_PIN",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/cards/:id/sensitive-pin",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.CHARGES.RETRY",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/charges/:chargeId/external-card/retry",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "COMMUNICATION_PREFERENCES.CATEGORY",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/communication-preferences/:category",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER_BY_ID",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/compensation/benefits/:category_slug/attributions/:id/rollover",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER",
+      "methods": "PATCH",
+      "allMethods": "GET, PATCH",
+      "path": "/employee/compensation/benefits/:category_slug/attributions/rollover",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE",
+      "methods": "DELETE, PATCH, POST",
+      "allMethods": "DELETE, GET, PATCH, POST",
+      "path": "/employee/credits/config/auto-recharge",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.CREDITS.WITHDRAWAL",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/credits/withdrawal",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Descontos",
+      "key": "API_ROUTES.PROMO_CODE (legacy)",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/discounts/promo-code",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.ESTABLISHMENTS.REQUEST",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/establishments/request",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.FAMILY.ROOT",
+      "methods": "PATCH, POST",
+      "allMethods": "GET, PATCH, POST",
+      "path": "/employee/family",
+      "confidence": "verified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.FAMILY.DETAIL",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/family/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.IDENTIFICATIONS.ROOT",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/identifications",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.COVERED_MEMBER",
+      "methods": "PATCH, POST",
+      "allMethods": "GET, PATCH, POST",
+      "path": "/employee/insurances/:id/:familyMemberId",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.REMOVE_PERSON_FROM_POLICY",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/insurances/exclusions",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.CONFIRM_OPT_IN",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/insurances/opt-in/confirm",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.PLAN_ESTIMATIONS",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/insurances/opt-in/estimate",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.REMOVE_FROM_POLICY",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/insurances/opt-out",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.PLAN_SIMULATION",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/insurances/simulation",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.PLAN_CONFIRMATION",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/insurances/simulation/confirm",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.PLAN_ELIGIBILITY",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/insurances/simulation/eligibility",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.UPGRADE_OPTIONS",
+      "methods": "POST",
+      "allMethods": "GET, POST",
+      "path": "/employee/insurances/upgrade-options",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Cartão",
+      "key": "LOYALTY_PROGRAMS.CARDS",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/loyalty-programs/:program_slug/cards",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Marketplace (Apple, lojas)",
+      "key": "EMPLOYEE.MARKETPLACE.PRODUCT.LAUNCH_STORE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/marketplace/:productSlug/launch",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.MARKETPLACE.APPLE.ORDERS.CANCEL",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/marketplace/apple/orders/:orderId/cancel",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.MARKETPLACE.APPLE.STORES.APPLE.ORDERS",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/marketplace/apple/stores/apple/orders",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.MEAL.CONFIG.FRINGE_OVERLAP",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/meal/config/fringe-overlap",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.MEAL.CONFIG.SINGLE_TRANSACTION",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/meal/config/single-transaction",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.NETWORKS.REQUEST",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/networks/establishments/request",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.ROOT",
+      "methods": "POST",
+      "allMethods": "GET, POST",
+      "path": "/employee/orders/:category",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.DETAIL",
+      "methods": "DELETE, PATCH",
+      "allMethods": "DELETE, GET, PATCH",
+      "path": "/employee/orders/:category/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.TOP_UP",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/orders/:category/topup",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.CASHOUTS",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/orders/cashouts",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.DONATIONS.ROOT",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/orders/donations",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.REIMBURSEMENTS.DETAIL",
+      "methods": "PUT",
+      "allMethods": "GET, PUT",
+      "path": "/employee/orders/reimbursements/:category/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.REIMBURSEMENTS.CANCEL",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/orders/reimbursements/:category/:id/cancel",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.REIMBURSEMENTS.FILES",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/orders/reimbursements/:category/files",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.PAYMENTS.METHODS.DELETE",
+      "methods": "DELETE",
+      "allMethods": "DELETE",
+      "path": "/employee/payments/methods/:paymentMethodId",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.PAYMENTS.METHODS.PAYMENT_REQUEST",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/payments/methods/:paymentMethodId/payment-request",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.PAYMENTS.METHODS.SETUP",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/payments/methods/setup",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.PENSION_FUNDS.CONTRIBUTION",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/pension-funds/contribution",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.RECURRENCE.INSTRUCTIONS",
+      "methods": "POST",
+      "allMethods": "GET, POST",
+      "path": "/employee/recurrence/instructions",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.RECURRENCE.INSTRUCTION",
+      "methods": "DELETE",
+      "allMethods": "DELETE",
+      "path": "/employee/recurrence/instructions/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SESSIONS.SIGNUP",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/registration",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Flexpay (EWA)",
+      "key": "EMPLOYEE.SALARY.EWA.REQUEST",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/salary/ewa/request",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Flexpay (EWA)",
+      "key": "EMPLOYEE.SALARY.EWA.SCHEDULE",
+      "methods": "DELETE, PUT",
+      "allMethods": "DELETE, PUT",
+      "path": "/employee/salary/ewa/scheduling",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Flexpay (EWA)",
+      "key": "EMPLOYEE.SALARY.EWA.SCHEDULE_CONFIRM",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/salary/ewa/scheduling/confirm",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Flexpay (EWA)",
+      "key": "EMPLOYEE.SALARY.EWA.SCHEDULE_VALIDATE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/salary/ewa/scheduling/validate",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SCA.AUTENTICATE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/sca/authenticate",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SECURITY_PHONE",
+      "methods": "PATCH",
+      "allMethods": "GET, PATCH",
+      "path": "/employee/security-phone",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SESSIONS.ROOT",
+      "methods": "DELETE, POST",
+      "allMethods": "DELETE, POST",
+      "path": "/employee/sessions",
+      "confidence": "verified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SESSIONS.RENEW",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/sessions/renew",
+      "confidence": "verified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SESSIONS.SSO.AUTHENTICATE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/sessions/sso/authenticate",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SESSIONS.SSO.AUTHORIZE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/sessions/sso/authorize",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SESSIONS.TRUST_USER_AGENT",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/sessions/trust-user-agent",
+      "confidence": "verified"
+    },
+    {
+      "category": "Notificações / spotlights / app",
+      "key": "EMPLOYEE.SPOTLIGHTS.NOTIFICATIONS.INACTIVATE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/spotlights/notifications/:notification_id/inactivate",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.TAX_PROFILE",
+      "methods": "POST, PUT",
+      "allMethods": "GET, POST, PUT",
+      "path": "/employee/tax-profile",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.TFR",
+      "methods": "PATCH",
+      "allMethods": "GET, PATCH",
+      "path": "/employee/tfr",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.TFR_DOCUMENT_UPLOAD",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/tfr/documents/:id/upload",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.TFR_DOCUMENTS_GENERATE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/tfr/documents/generate",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.TFR_OPT_IN",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/tfr/opt-in",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.UPDATE_EMAIL_VERIFICATION",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/update-email-verification",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Vouchers (creche, educação, mobilidade)",
+      "key": "EMPLOYEE.VOUCHERS.ROOT",
+      "methods": "POST",
+      "allMethods": "GET, POST",
+      "path": "/employee/vouchers/:type",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.ALLOCATION",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/welfare/allocations",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.ALLOCATIONS.DETAIL",
+      "methods": "DELETE",
+      "allMethods": "DELETE",
+      "path": "/employee/welfare/allocations/:id",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.ALLOCATIONS.INVOICE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/welfare/allocations/:id/invoice",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.CONFIG.AUTO_CONVERT",
+      "methods": "PATCH",
+      "allMethods": "PATCH",
+      "path": "/employee/welfare/config/auto-convert",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.FRINGE_TOPUP",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/welfare/fringe/topup",
+      "confidence": "unverified"
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.FRINGE_TOPUP_SIMULATE",
+      "methods": "POST",
+      "allMethods": "POST",
+      "path": "/employee/welfare/fringe/topup/simulate",
+      "confidence": "unverified"
+    }
+  ]
+}
