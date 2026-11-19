@@ -73,14 +73,37 @@ export function isDestructive(method: string, path: string): boolean {
   return false;
 }
 
-const SECRET_KEY = /password|otp|pin|token|iban|bank_account|card_number|pan|cvv/i;
+const SECRET_TOKENS = new Set(['pin', 'pan', 'cvv', 'otp', 'token', 'password', 'iban']);
+
+const SECRET_PHRASES = [
+  ['card', 'number'],
+  ['bank', 'account'],
+  ['account', 'number'],
+  ['verification', 'code'],
+  ['security', 'code'],
+];
+
+function keyTokens(key: string): string[] {
+  const split = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2');
+  return split.split(/[^a-zA-Z0-9]+/).map((token) => token.toLowerCase()).filter((token) => token.length > 0);
+}
+
+export function isSecretKey(key: string): boolean {
+  const tokens = keyTokens(key);
+  if (tokens.some((token) => SECRET_TOKENS.has(token))) return true;
+  return SECRET_PHRASES.some((phrase) => tokens.some((_, index) => (
+    index + phrase.length <= tokens.length && phrase.every((part, offset) => tokens[index + offset] === part)
+  )));
+}
 
 export function redactValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map((item) => redactValue(item));
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
-      out[key] = SECRET_KEY.test(key) ? '***' : redactValue(inner);
+      out[key] = isSecretKey(key) ? '***' : redactValue(inner);
     }
     return out;
   }
@@ -110,6 +133,7 @@ export function dryRun(preview: Omit<DryRunPreview, 'dry_run' | 'message'>): Dry
     dry_run: true,
     ...preview,
     body: preview.body === undefined ? undefined : redactValue(preview.body),
+    fields: preview.fields === undefined ? undefined : redactValue(preview.fields) as Record<string, string>,
     message: 'Nothing was sent. Pass confirm: true to perform this request.',
   };
 }

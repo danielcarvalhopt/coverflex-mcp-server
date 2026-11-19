@@ -248,6 +248,43 @@ describe('reimbursement flow', () => {
     }, 'files[]')).rejects.toThrow(/Unsupported file type gif/);
   });
 
+  it('accepts hyphen, slash, space, and dot in invoice numbers during dry-run', async () => {
+    for (const invoiceNumber of ['FT-DRY-1', 'FT 2026/123', 'INV-0001', 'FT 2024/1']) {
+      const result = await submitReimbursement(client, {
+        ...baseInput(),
+        invoice_number: invoiceNumber,
+        confirm: false,
+      });
+      expect(result).toMatchObject({
+        dry_run: true,
+        fields: { invoice_number: invoiceNumber },
+      });
+      expect((result as { warning?: string }).warning ?? '').not.toMatch(/invoice_number contains/);
+    }
+  });
+
+  it('returns a dry-run warning for an unusual invoice character and refuses to send it', async () => {
+    const preview = await submitReimbursement(client, {
+      ...baseInput(),
+      invoice_number: 'FT@DRY',
+      confirm: false,
+    });
+    expect(preview).toMatchObject({
+      dry_run: true,
+      fields: { invoice_number: 'FT@DRY' },
+    });
+    expect((preview as { warning: string }).warning).toMatch(/invoice_number contains/);
+    expect((preview as { warning: string }).warning).toMatch(/@/);
+
+    const refused = await submitReimbursement(client, {
+      ...baseInput(),
+      invoice_number: 'FT@DRY',
+      confirm: true,
+    });
+    expect(refused).toMatchObject({ ok: false });
+    expect((refused as { error: string }).error).toMatch(/invoice_number/);
+  });
+
   it('documents the invoice NIF rule and the pending_transfer / cancelled statuses', () => {
     const tools = buildToolDefinitions(true);
     const submit = tools.find((tool) => tool.name === 'coverflex_submit_reimbursement');

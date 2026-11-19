@@ -47,7 +47,7 @@ Login is `POST /employee/sessions`. A 201 returns `{ "token", "refresh_token" }`
 }
 ```
 
-Call `coverflex_submit_otp` with `{ "otp": "123456" }`. That posts `{ "email", "password", "otp" }` directly. It does not start another login, so it does not send a second SMS. The SMS can arrive late, and the code expires. Each new login request invalidates the previous code, so do not retry the original tool while you are waiting for the SMS. This process sends at most one login that can trigger an SMS. A trusted-device login that returns 201 does not count.
+Call `coverflex_submit_otp` with `{ "otp": "123456" }`. It sends immediately: there is no confirm flag and no dry-run. That posts `{ "email", "password", "otp" }` directly. It does not start another login, so it does not send a second SMS. The SMS can arrive late, and the code expires. Each new login request invalidates the previous code, so do not retry the original tool while you are waiting for the SMS. This process sends at most one login that can trigger an SMS. A trusted-device login that returns 201 does not count.
 
 A successful OTP is followed by `POST /employee/sessions/trust-user-agent`. The live 201 body is `{ "token", "refresh_token", "user_agent_token" }`. All three are saved. Later logins send `user_agent_token` and, on a trusted device, return 201 with no SMS.
 
@@ -101,7 +101,7 @@ Any authenticated call can return 401 with `WWW-Authenticate` containing `SCA`, 
 
 That calls `POST /employee/sca/authenticate` with `{ "action", "otp", "operation_id" }` and replays the original request with `x-coverflex-sca-token: Bearer <token>`. The web app does not call `/employee/sca/send-otp`. To ask for a new code, repeat the original tool call.
 
-`coverflex_sca_submit_otp` is registered even when writes are disabled, because a read such as transaction history can require SCA.
+`coverflex_sca_submit_otp` is registered even when writes are disabled, because a read such as transaction history can require SCA. It sends immediately: there is no confirm flag and no dry-run.
 
 ## Reimbursement
 
@@ -111,6 +111,8 @@ That calls `POST /employee/sca/authenticate` with `{ "action", "otp", "operation
 2. `PUT /employee/orders/reimbursements/:category/:order_id` as multipart, with header `Idempotency-Key` (uuid v4). Fields: `id`, `amount[amount]` (integer cents), `amount[currency]=EUR`, `purchased_at` (`yyyy-MM-dd`, not in the future), and optional `description`, `vat_amount[amount]`, `vat_amount[currency]`, `invoice_number`, `fiscal_year`, `beneficiary_person_id`, `education_level`, `budget_employee_id`, `reimbursable_item_id` (only for `retirement-investment`), `custom_fields[][<field_id>]`, `confirm_reimbursement_creation`, and `support_files[]`.
 
 `:category` is the benefit slug from `GET /employee/benefits` (`health-wellbeing`, `it-education`, …), not a product slug.
+
+Invoice numbers may include letters, digits, spaces, `-`, `/`, and `.` (`FT-DRY-1`, `FT 2026/123`, `INV-0001`). A character outside that set does not block the dry-run; the preview comes back with a warning. `confirm: true` will not send it.
 
 Pass invoice files as `{ "path": "/path/to/invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. `content_type` may be a short name (`pdf`, `jpeg`, `png`, `heic`, `webp`) or a MIME type (`application/pdf`, `image/jpeg`, …). When it is omitted, the extension is used. `amount_euros` is converted to cents (`10.50` becomes `1050`). The tool checks that the date is not in the future, the amount is positive, and each file exists and is a pdf, jpeg, png, heic, or webp of at most 10MB.
 

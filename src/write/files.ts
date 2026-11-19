@@ -80,10 +80,26 @@ export function assertDateNotFuture(value: string, label = 'purchased_at', now =
   return value;
 }
 
+const INVOICE_NUMBER = /^[a-zA-Z0-9 _'"´'",;.#()/ºª-]*$/;
+
+/**
+ * Letters, digits, spaces, '-', '/', and '.' are accepted, along with the
+ * punctuation in the web form's regex. Other characters are not known to be
+ * rejected by Coverflex (the form regex already omitted '-'), so a dry-run
+ * keeps the preview and adds the returned warning. confirm: true still refuses
+ * to send them.
+ */
+export function invoiceNumberWarning(value: string | undefined): string | undefined {
+  if (value === undefined || value === '') return undefined;
+  if (INVOICE_NUMBER.test(value)) return undefined;
+  const odd = [...new Set([...value].filter((char) => !INVOICE_NUMBER.test(char)))].join('');
+  return `invoice_number contains ${JSON.stringify(odd)}. Letters, digits, spaces, '-', '/', and '.' are allowed. Coverflex is not known to reject this character, so the dry-run preview is still returned. confirm: true will not send it.`;
+}
+
 export function assertInvoiceNumber(value: string | undefined): void {
-  if (value === undefined || value === '') return;
-  if (!/^[a-zA-Z0-9 _'"´'",;.#()/ºª]*$/.test(value)) {
-    throw new InputError('invoice_number contains characters the Coverflex form rejects');
+  const warning = invoiceNumberWarning(value);
+  if (warning) {
+    throw new InputError(`invoice_number contains characters outside the allowed set. ${warning}`);
   }
 }
 

@@ -5,6 +5,7 @@ import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { CoverflexClient, CoverflexSCARequiredError } from '../src/api/client.js';
+import { buildToolDefinitions, dispatchTool } from '../src/write/registry.js';
 import { confirmed, isMoneyMoving, redactValue } from '../src/write/safety.js';
 
 const BASE_URL = 'https://menhir-api.coverflex.com/api';
@@ -159,6 +160,39 @@ describe('multipart and SCA', () => {
       pendingKey: 'op_rate',
     });
   });
+
+  it('redacts account_number and verification_code in write dry-runs without hiding company_id or shipping_address', async () => {
+    const order = await dispatchTool('coverflex_post_employee_orders_category', {
+      category: 'communications',
+      confirm: false,
+      body: {
+        product_id: 'prod',
+        account_number: 'PT50000201231234567890154',
+        company_id: 'acme',
+        shipping_address: { line1: 'Rua' },
+      },
+    }, client, true) as { dry_run?: boolean; body?: Record<string, unknown> };
+    expect(order.dry_run).toBe(true);
+    expect(order.body).toMatchObject({
+      account_number: '***',
+      company_id: 'acme',
+      shipping_address: { line1: 'Rua' },
+    });
+
+    const recurrence = await dispatchTool('coverflex_post_employee_recurrence_instructions', {
+      confirm: false,
+      body: { metadata: { account_number: 'PT50', holder_tax_id: '123' } },
+    }, client, true) as { dry_run?: boolean; body?: { metadata: { account_number: string; holder_tax_id: string } } };
+    expect(recurrence.dry_run).toBe(true);
+    expect(recurrence.body?.metadata).toEqual({ account_number: '***', holder_tax_id: '123' });
+
+    const email = await dispatchTool('coverflex_post_employee_update_email_verification', {
+      confirm: false,
+      body: { update_email_verification: { verification_code: '654321', password: 'secret' } },
+    }, client, true) as { dry_run?: boolean; body?: { update_email_verification: { verification_code: string; password: string } } };
+    expect(email.dry_run).toBe(true);
+    expect(email.body?.update_email_verification).toEqual({ verification_code: '***', password: '***' });
+  });
 });
 
 describe('write safety helpers', () => {
@@ -177,6 +211,52 @@ describe('write safety helpers', () => {
   });
 
   it('redacts secrets in dry-run bodies', () => {
-    expect(redactValue({ password: 'secret', amount: 10 })).toEqual({ password: '***', amount: 10 });
+    expect(redactValue({
+      password: 'secret',
+      amount: 10,
+      company_id: 'acme',
+      shipping_address: { line1: 'Rua' },
+      pin: '1234',
+      pan: '4111',
+      cvv: '123',
+      otp: '999999',
+      token: 'abc',
+      iban: 'PT50',
+      card_number: '4111',
+      bank_account: '001',
+      account_number: 'PT50000201231234567890154',
+      verification_code: '654321',
+      security_code: '000',
+      cardNumber: '4222',
+      verificationCode: '111111',
+    })).toEqual({
+      password: '***',
+      amount: 10,
+      company_id: 'acme',
+      shipping_address: { line1: 'Rua' },
+      pin: '***',
+      pan: '***',
+      cvv: '***',
+      otp: '***',
+      token: '***',
+      iban: '***',
+      card_number: '***',
+      bank_account: '***',
+      account_number: '***',
+      verification_code: '***',
+      security_code: '***',
+      cardNumber: '***',
+      verificationCode: '***',
+    });
+  });
+
+  it('documents that OTP tools send immediately', () => {
+    const tools = buildToolDefinitions(false);
+    const login = tools.find((tool) => tool.name === 'coverflex_submit_otp');
+    const sca = tools.find((tool) => tool.name === 'coverflex_sca_submit_otp');
+    expect(login?.description).toMatch(/Sends immediately/);
+    expect(login?.description).toMatch(/no confirm flag and no dry-run/);
+    expect(sca?.description).toMatch(/Sends immediately/);
+    expect(sca?.description).toMatch(/no confirm flag and no dry-run/);
   });
 });

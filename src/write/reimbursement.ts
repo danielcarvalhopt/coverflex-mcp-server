@@ -13,6 +13,7 @@ import {
   assertDateNotFuture,
   assertInvoiceNumber,
   eurosToCents,
+  invoiceNumberWarning,
   loadFiles,
   type FileInput,
 } from './files.js';
@@ -115,7 +116,6 @@ function validate(input: ReimbursementInput): {
   if (input.category === 'it-education' && !input.education_level) {
     throw new InputError('education_level is required when category is it-education');
   }
-  assertInvoiceNumber(input.invoice_number);
   const purchasedAt = assertDateNotFuture(input.purchased_at);
   const amountCents = eurosToCents(input.amount_euros, 'amount_euros');
   const vatCents = input.vat_euros === undefined ? undefined : eurosToCents(input.vat_euros, 'vat_euros');
@@ -187,8 +187,18 @@ export async function submitReimbursement(
           content_type: file.contentType,
         })),
       ],
-      warning: 'Creates a reimbursement order. A 409 pending_orders response must be confirmed explicitly; it is never auto-confirmed.',
+      warning: [
+        'Creates a reimbursement order. A 409 pending_orders response must be confirmed explicitly; it is never auto-confirmed.',
+        invoiceNumberWarning(input.invoice_number),
+      ].filter(Boolean).join(' '),
     });
+  }
+
+  try {
+    assertInvoiceNumber(input.invoice_number);
+  } catch (error) {
+    if (error instanceof InputError) return { ok: false, error: error.message };
+    throw error;
   }
 
   let orderId = input.order_id;
@@ -363,7 +373,6 @@ export async function putReimbursement(
   let purchasedAt: string;
   try {
     purchasedAt = assertDateNotFuture(input.purchased_at);
-    assertInvoiceNumber(input.invoice_number);
     if (input.category === 'it-education' && !input.education_level) {
       throw new InputError('education_level is required when category is it-education');
     }
@@ -408,7 +417,14 @@ export async function putReimbursement(
         size: file.data.length,
         content_type: file.contentType,
       })),
+      warning: invoiceNumberWarning(input.invoice_number),
     });
+  }
+  try {
+    assertInvoiceNumber(input.invoice_number);
+  } catch (error) {
+    if (error instanceof InputError) return { ok: false, error: error.message };
+    throw error;
   }
   try {
     const data = await client.call({

@@ -347,7 +347,7 @@ export function buildToolDefinitions(enableWrites = writesEnabled()): ToolDefini
   const tools: ToolDefinition[] = [
     {
       name: 'coverflex_submit_otp',
-      description: 'Submit the login OTP after POST /employee/sessions returns 202.',
+      description: 'Submit the login OTP after POST /employee/sessions returns 202. Sends immediately: this tool has no confirm flag and no dry-run. Call it only when the code should be submitted.',
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       inputSchema: {
         type: 'object',
@@ -359,7 +359,7 @@ export function buildToolDefinitions(enableWrites = writesEnabled()): ToolDefini
     },
     {
       name: 'coverflex_sca_submit_otp',
-      description: 'Submit the SCA one-time code. Calls POST /employee/sca/authenticate with {action, otp, operation_id?} and replays the original request with header x-coverflex-sca-token: Bearer <token>. Does not call /employee/sca/send-otp. To resend a code, repeat the original request.',
+      description: 'Submit the SCA one-time code. Sends immediately: this tool has no confirm flag and no dry-run. Calls POST /employee/sca/authenticate with {action, otp, operation_id?} and replays the original request with header x-coverflex-sca-token: Bearer <token>. Does not call /employee/sca/send-otp. To resend a code, repeat the original request.',
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       inputSchema: {
         type: 'object',
