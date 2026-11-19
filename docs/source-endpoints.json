@@ -1,0 +1,100 @@
+{
+  "source": "Reconstructed from open-source client analysis and user feedback",
+  "note": "This is a minimal set based on confirmed endpoints only. Needs to be replaced with actual uploads/employee_endpoints.json",
+  "employee_endpoints": [
+    {
+      "path": "/employee/sessions",
+      "method": "POST",
+      "verified": true,
+      "note": "Auth endpoint"
+    },
+    {
+      "path": "/employee/sessions/renew",
+      "method": "POST",
+      "verified": true
+    },
+    {
+      "path": "/employee/sessions/trust-user-agent",
+      "method": "POST",
+      "verified": true
+    },
+    {
+      "path": "/employee/card",
+      "method": "GET",
+      "verified": true,
+      "note": "Single card endpoint"
+    },
+    {
+      "path": "/employee/card/:id",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/cards",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/cards/:id/sensitive-details",
+      "method": "GET",
+      "verified": true,
+      "excluded": "security"
+    },
+    {
+      "path": "/employee/cards/:id/sensitive-pin",
+      "method": "GET",
+      "verified": true,
+      "excluded": "security"
+    },
+    {
+      "path": "/employee/pockets",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/movements",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/movements/history",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/operations",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/operations/:id",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/operations/:id/files",
+      "method": "GET",
+      "verified": false
+    },
+    {
+      "path": "/employee/benefits",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/company",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/compensation",
+      "method": "GET",
+      "verified": true
+    },
+    {
+      "path": "/employee/family",
+      "method": "GET",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+  async getByUserId(userId: string): Promise<unknown> {
+    return this.client.get(`/employee/${userId}`);
+  }
+
+  async getAccessRestrictions(): Promise<unknown> {
+    return this.client.get('/employee/access-restrictions');
+  }
+
+  async getAccounts(): Promise<unknown> {
+    return this.client.get('/employee/accounts');
+  }
+
+  async getActions(): Promise<unknown> {
+    return this.client.get('/employee/actions');
+  }
+
+  async getBenefits(): Promise<unknown> {
+    return this.client.get('/employee/benefits');
+  }
+
+  async getBenefitsBySlug(slug: string): Promise<unknown> {
+    return this.client.get(`/employee/benefits/${slug}`);
+  }
+
+  async getBenefitsBySlugProducts(slug: string): Promise<unknown> {
+    return this.client.get(`/employee/benefits/${slug}/products`);
+  }
+
+  async getBenefitsOptIn(): Promise<unknown> {
+    return this.client.get('/employee/benefits/opt-in');
+  }
+
+  async getBudgets(): Promise<unknown> {
+    return this.client.get('/employee/budgets');
+  }
+
+  async getBudgetsByBudgetEmployeeIdMember(budgetEmployeeId: string): Promise<unknown> {
+    return this.client.get(`/employee/budgets/${budgetEmployeeId}/member`);
+  }
+
+  async getBudgetsByBudgetId(budgetId: string): Promise<unknown> {
+    return this.client.get(`/employee/budgets/${budgetId}`);
+  }
+
+  async getBudgetsByBudgetIdApplicationTemplate(budgetId: string): Promise<unknown> {
+    return this.client.get(`/employee/budgets/${budgetId}/application_template`);
+  }
+
+  async getBudgetsByBudgetIdApplicationsByApplicationId(budgetId: string, applicationId: string): Promise<unknown> {
+    return this.client.get(`/employee/budgets/${budgetId}/applications/${applicationId}`);
+  }
+
+  async getBudgetsByBudgetIdBudgetEmployees(budgetId: string): Promise<unknown> {
+    return this.client.get(`/employee/budgets/${budgetId}/budget_employees`);
+  }
+
+  async getBudgetsByBudgetIdBudgetEmployeesByBudgetEmployeeIdExpensesByExpenseId(budgetId: string, budgetEmployeeId: string, expenseId: string): Promise<unknown> {
+    return this.client.get(`/employee/budgets/${budgetId}/budget_employees/${budgetEmployeeId}/expenses/${expenseId}`);
+  }
+
+  async getBudgetsApplications(): Promise<unknown> {
+    return this.client.get('/employee/budgets/applications');
+  }
+
+  async getCard(): Promise<unknown> {
+    return this.client.get('/employee/card');
+  }
+
+  async getCard3dSecure(): Promise<unknown> {
+    return this.client.get('/employee/card/3d-secure');
+  }
+
+  async getCardAppleWalletExtensionToken(): Promise<unknown> {
+    return this.client.get('/employee/card/apple-wallet-extension-token');
+  }
+
+  async getCardPinOneTimeToken(): Promise<unknown> {
+    return this.client.get('/employee/card/pin/one-time-token');
+  }
+
+  async getCardPinSet(): Promise<unknown> {
+    return this.client.get('/employee/card/pin/set');
+  }
+
+  async getCardTimeBasedOtp(): Promise<unknown> {
+    return this.client.get('/employee/card/time-based-otp');
+  }
+
+  async getCards(): Promise<unknown> {
+    return this.client.get('/employee/cards');
+  }
+
+  async getCharges(): Promise<unknown> {
+    return this.client.get('/employee/charges');
+  }
+
+  async getCommunicationPreferences(): Promise<unknown> {
+    return this.client.get('/employee/communication-preferences');
+  }
+
+  async getCompany(): Promise<unknown> {
+    return this.client.get('/employee/company');
+  }
+
+  async getCompensation(): Promise<unknown> {
+    return this.client.get('/employee/compensation');
+  }
+
+  async getCompensationBenefitsByCategorySlugAttributions(category_slug: string): Promise<unknown> {
+    return this.client.get(`/employee/compensation/benefits/${category_slug}/attributions`);
+  }
+
+  async getCompensationBenefitsByCategorySlugAttributionsRollover(category_slug: string): Promise<unknown> {
+    return this.client.get(`/employee/compensation/benefits/${category_slug}/attributions/rollover`);
+  }
+
+  async getCompensationPeriods(): Promise<unknown> {
+    return this.client.get('/employee/compensation/periods');
+  }
+
+  async getCompensationSpendingBreakdown(): Promise<unknown> {
+    return this.client.get('/employee/compensation/spending-breakdown');
+  }
+
+  async getCredits(): Promise<unknown> {
+    return this.client.get('/employee/credits');
+  }
+
+  async getCreditsConfigAutoRecharge(): Promise<unknown> {
+    return this.client.get('/employee/credits/config/auto-recharge');
+  }
+
+  async getDiscounts(): Promise<unknown> {
+    return this.client.get('/employee/discounts');
+  }
+
+  async getEstablishments(): Promise<unknown> {
+    return this.client.get('/employee/establishments');
+  }
+
+  async getEstablishmentsById(id: string): Promise<unknown> {
+    return this.client.get(`/employee/establishments/${id}`);
+  }
+
+  async getFamily(): Promise<unknown> {
+    return this.client.get('/employee/family');
+  }
+
+  async getFeatures(): Promise<unknown> {
+    return this.client.get('/employee/features');
+  }
+
+  async getFlexibleBenefitsBenefitsBySlugSummary(slug: string): Promise<unknown> {
+    return this.client.get(`/employee/flexible-benefits/benefits/${slug}/summary`);
+  }
+
+  async getFlexibleBenefitsRollover(): Promise<unknown> {
+    return this.client.get('/employee/flexible-benefits/rollover');
+  }
+
+  async getIdentificationsByDocumentType(documentType: string): Promise<unknown> {
+    return this.client.get(`/employee/identifications/${documentType}`);
+  }
+
+  async getInsuranceOperations(): Promise<unknown> {
+    return this.client.get('/employee/insurance/operations');
+  }
+
+  async getInsurancePoliciesByPolicyIdOperator(policy_id: string): Promise<unknown> {
+    return this.client.get(`/employee/insurance/policies/${policy_id}/operator`);
+  }
+
+  async getInsurances(): Promise<unknown> {
+    return this.client.get('/employee/insurances');
+  }
+
+  async getInsurancesById(id: string): Promise<unknown> {
+    return this.client.get(`/employee/insurances/${id}`);
+  }
+
+  async getInsurancesByIdByFamilyMemberId(id: string, familyMemberId: string): Promise<unknown> {
+    return this.client.get(`/employee/insurances/${id}/${familyMemberId}`);
+  }
+
+  async getInsurancesByIdFamilyMembersNotIncluded(id: string): Promise<unknown> {
+    return this.client.get(`/employee/insurances/${id}/family_members_not_included`);
+  }
+
+  async getInsurancesByIdPayrollPayments(id: string): Promise<unknown> {
+    return this.client.get(`/employee/insurances/${id}/payroll-payments`);
+  }
+
+  async getInsurancesDuplicatedFamilyMembers(): Promise<unknown> {
+    return this.client.get('/employee/insurances/duplicated-family-members');
+  }
+
+  async getInsurancesOptInEligible(): Promise<unknown> {
+    return this.client.get('/employee/insurances/opt-in/eligible');
+  }
+
+  async getInsurancesOptInOptions(): Promise<unknown> {
+    return this.client.get('/employee/insurances/opt-in/options');
+  }
+
+  async getInsurancesUpgradeOptions(): Promise<unknown> {
+    return this.client.get('/employee/insurances/upgrade-options');
+  }
+
+  async getMarketplaceAppleOrdersByOrderId(orderId: string): Promise<unknown> {
+    return this.client.get(`/employee/marketplace/apple/orders/${orderId}`);
+  }
+
+  async getMarketplaceAppleStoresAppleProductsByEncodedReference(encodedReference: string): Promise<unknown> {
+    return this.client.get(`/employee/marketplace/apple/stores/apple/products/${encodedReference}`);
+  }
+
+  async getMealConfig(): Promise<unknown> {
+    return this.client.get('/employee/meal/config');
+  }
+
+  async getMovements(): Promise<unknown> {
+    return this.client.get('/employee/movements');
+  }
+
+  async getMovementsHistory(): Promise<unknown> {
+    return this.client.get('/employee/movements/history');
+  }
+
+  async getNotificationsTokens(): Promise<unknown> {
+    return this.client.get('/employee/notifications/tokens');
+  }
+
+  async getOperations(): Promise<unknown> {
+    return this.client.get('/employee/operations');
+  }
+
+  async getOperationsById(id: string): Promise<unknown> {
+    return this.client.get(`/employee/operations/${id}`);
+  }
+
+  async getOperationsByIdFiles(id: string): Promise<unknown> {
+    return this.client.get(`/employee/operations/${id}/files`);
+  }
+
+  async getOrdersByCategory(category: string): Promise<unknown> {
+    return this.client.get(`/employee/orders/${category}`);
+  }
+
+  async getOrdersByCategoryById(category: string, id: string): Promise<unknown> {
+    return this.client.get(`/employee/orders/${category}/${id}`);
+  }
+
+  async getOrdersDonationsById(id: string): Promise<unknown> {
+    return this.client.get(`/employee/orders/donations/${id}`);
+  }
+
+  async getOrdersReimbursementsByCategoryById(category: string, id: string): Promise<unknown> {
+    return this.client.get(`/employee/orders/reimbursements/${category}/${id}`);
+  }
+
+  async getPaymentsMethods(): Promise<unknown> {
+    return this.client.get('/employee/payments/methods');
+  }
+
+  async getPockets(): Promise<unknown> {
+    return this.client.get('/employee/pockets');
+  }
+
+  async getProducts(): Promise<unknown> {
+    return this.client.get('/employee/products');
+  }
+
+  async getRecurrenceInstructions(): Promise<unknown> {
+    return this.client.get('/employee/recurrence/instructions');
+  }
+
+  async getReimbursementsByCategoryBeneficiaries(category: string): Promise<unknown> {
+    return this.client.get(`/employee/reimbursements/${category}/beneficiaries`);
+  }
+
+  async getReimbursementsReimbursableItems(): Promise<unknown> {
+    return this.client.get('/employee/reimbursements/reimbursable-items');
+  }
+
+  async getSalaryEwa(): Promise<unknown> {
+    return this.client.get('/employee/salary/ewa');
+  }
+
+  async getSalaryEwaCalendar(): Promise<unknown> {
+    return this.client.get('/employee/salary/ewa/calendar');
+  }
+
+  async getSalaryEwaRequests(): Promise<unknown> {
+    return this.client.get('/employee/salary/ewa/requests');
+  }
+
+  async getScaSendOtp(): Promise<unknown> {
+    return this.client.get('/employee/sca/send-otp');
+  }
+
+  async getSecurityPhone(): Promise<unknown> {
+    return this.client.get('/employee/security-phone');
+  }
+
+  async getSpotlights(): Promise<unknown> {
+    return this.client.get('/employee/spotlights');
+  }
+
+  async getTaxProfile(): Promise<unknown> {
+    return this.client.get('/employee/tax-profile');
+  }
+
+  async getVouchersByType(type: string): Promise<unknown> {
+    return this.client.get(`/employee/vouchers/${type}`);
+  }
+
+  async getVouchersByTypeById(type: string, id: string): Promise<unknown> {
+    return this.client.get(`/employee/vouchers/${type}/${id}`);
+  }
+
+  async getVouchersBalance(): Promise<unknown> {
+    return this.client.get('/employee/vouchers/balance');
+  }

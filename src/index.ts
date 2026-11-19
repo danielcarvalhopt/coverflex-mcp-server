@@ -6,15 +6,22 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { CoverflexClient } from './api/client.js';
-import { CoverflexAPI } from './api/endpoints.js';
-import { TOOL_DEFINITIONS } from './tools/definitions.js';
-import { TOOL_HANDLERS } from './tools/handlers.js';
-import * as schemas from './tools/schemas.js';
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Load parsed endpoints from source
+const parsedEndpoints = JSON.parse(
+  readFileSync(join(__dirname, '../docs/parsed-endpoints.json'), 'utf-8')
+);
 
 const server = new Server(
   {
     name: 'coverflex-mcp-server',
-    version: '2.0.0',
+    version: '2.1.0',
   },
   {
     capabilities: {
@@ -38,39 +45,105 @@ const client = new CoverflexClient({
   tokenFilePath,
 });
 
-const api = new CoverflexAPI(client);
+// Helper to convert path to tool name
+function pathToToolName(path: string): string {
+  return 'coverflex_get_' + path
+    .replace('/employee/', '')
+    .replace(/\//g, '_')
+    .replace(/:(\w+)/g, '$1')
+    .replace(/-/g, '_')
+    .replace(/__+/g, '_');
+}
+
+// Helper to extract params from path
+function extractParams(path: string): string[] {
+  const matches = path.match(/:(\w+)/g) || [];
+  return matches.map(m => m.slice(1));
+}
+
+// Generate tool definitions
+const tools = parsedEndpoints.endpoints
+  .filter((ep: any) => !ep.excluded && ep.isRead)
+  .map((ep: any) => {
+    const toolName = pathToToolName(ep.path);
+    const params = extractParams(ep.path);
+    const verified = ep.confidence === 'verified' ? 'VERIFIED' : 'UNVERIFIED';
+    
+    const properties: Record<string, any> = {};
+    params.forEach(p => {
+      properties[p] = { type: 'string', description: `The ${p}` };
+    });
+    
+    return {
+      name: toolName,
+      description: `${ep.key.replace(/EMPLOYEE\./g, '').replace(/\./g, ' ')} (${verified})`,
+      inputSchema: {
+        type: 'object' as const,
+        properties,
+        ...(params.length > 0 && { required: params })
+      }
+    };
+  });
+
+// Add OTP tool
+tools.unshift({
+  name: 'coverflex_submit_otp',
+  description: 'Submit OTP code after login requires SMS verification',
+  inputSchema: {
+    type: 'object' as const,
+    properties: {
+      otp: { type: 'string', description: 'The OTP code received via SMS' }
+    },
+    required: ['otp']
+  }
+});
 
 server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: TOOL_DEFINITIONS,
-  };
+  return { tools };
 });
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   try {
     const { name, arguments: args } = request.params;
 
-    // Special handling for OTP submission (requires client access)
+    // Handle OTP specially
     if (name === 'coverflex_submit_otp') {
-      const { otp } = schemas.SubmitOTPSchema.parse(args);
+      const { otp } = args as { otp: string };
       await client.submitOTP(otp);
       return {
-        content: [
-          {
-            type: 'text',
-            text: 'OTP submitted successfully. Authentication complete.',
-          },
-        ],
+        content: [{ type: 'text', text: 'OTP submitted successfully' }],
       };
     }
 
-    // Use handler mapping for all other tools
-    const handler = TOOL_HANDLERS[name];
-    if (!handler) {
+    // Find endpoint for this tool
+    const toolPrefix = 'coverflex_get_';
+    if (!name.startsWith(toolPrefix)) {
       throw new Error(`Unknown tool: ${name}`);
     }
 
-    const result = await handler(api, args || {});
+    const endpoint = parsedEndpoints.endpoints.find(
+      (ep: any) => pathToToolName(ep.path) === name && !ep.excluded && ep.isRead
+    );
+
+    if (!endpoint) {
+      throw new Error(`No endpoint found for tool: ${name}`);
+    }
+
+    // Build the path with parameters
+    let path = endpoint.path;
+    const params = extractParams(path);
+    
+    for (const param of params) {
+      const value = (args as Record<string, string>)[param];
+      if (!value) {
+        throw new Error(`Missing required parameter: ${param}`);
+      }
+      path = path.replace(`:${param}`, value);
+    }
+
+    // Make the request
+    const result = await client.get(path);
+    
     return {
       content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
     };
@@ -91,7 +164,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.error(`Coverflex MCP server v2.0 running on stdio (${TOOL_DEFINITIONS.length} tools)`);
+  console.error(`Coverflex MCP server v2.1 (${tools.length} tools from source data)`);
 }
 
 main().catch((error) => {

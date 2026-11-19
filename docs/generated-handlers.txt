@@ -1,0 +1,360 @@
+  async coverflex_get_userId(api: CoverflexAPI, args: unknown) {
+    const { userId } = args as { userId: string };
+    return api.getByUserId(userId);
+  },
+
+  async coverflex_get_access_restrictions(api: CoverflexAPI) {
+    return api.getAccessRestrictions();
+  },
+
+  async coverflex_get_accounts(api: CoverflexAPI) {
+    return api.getAccounts();
+  },
+
+  async coverflex_get_actions(api: CoverflexAPI) {
+    return api.getActions();
+  },
+
+  async coverflex_get_benefits(api: CoverflexAPI) {
+    return api.getBenefits();
+  },
+
+  async coverflex_get_benefits_slug(api: CoverflexAPI, args: unknown) {
+    const { slug } = args as { slug: string };
+    return api.getBenefitsBySlug(slug);
+  },
+
+  async coverflex_get_benefits_slug_products(api: CoverflexAPI, args: unknown) {
+    const { slug } = args as { slug: string };
+    return api.getBenefitsBySlugProducts(slug);
+  },
+
+  async coverflex_get_benefits_opt_in(api: CoverflexAPI) {
+    return api.getBenefitsOptIn();
+  },
+
+  async coverflex_get_budgets(api: CoverflexAPI) {
+    return api.getBudgets();
+  },
+
+  async coverflex_get_budgets_budgetEmployeeId_member(api: CoverflexAPI, args: unknown) {
+    const { budgetEmployeeId } = args as { budgetEmployeeId: string };
+    return api.getBudgetsByBudgetEmployeeIdMember(budgetEmployeeId);
+  },
+
+  async coverflex_get_budgets_budgetId(api: CoverflexAPI, args: unknown) {
+    const { budgetId } = args as { budgetId: string };
+    return api.getBudgetsByBudgetId(budgetId);
+  },
+
+  async coverflex_get_budgets_budgetId_application_template(api: CoverflexAPI, args: unknown) {
+    const { budgetId } = args as { budgetId: string };
+    return api.getBudgetsByBudgetIdApplicationTemplate(budgetId);
+  },
+
+  async coverflex_get_budgets_budgetId_applications_applicationId(api: CoverflexAPI, args: unknown) {
+    const { budgetId } = args as { budgetId: string };
+    const { applicationId } = args as { applicationId: string };
+    return api.getBudgetsByBudgetIdApplicationsByApplicationId(budgetId, applicationId);
+  },
+
+  async coverflex_get_budgets_budgetId_budget_employees(api: CoverflexAPI, args: unknown) {
+    const { budgetId } = args as { budgetId: string };
+    return api.getBudgetsByBudgetIdBudgetEmployees(budgetId);
+  },
+
+  async coverflex_get_budgets_budgetId_budget_employees_budgetEmployeeId_expenses_expenseId(api: CoverflexAPI, args: unknown) {
+    const { budgetId } = args as { budgetId: string };
+    const { budgetEmployeeId } = args as { budgetEmployeeId: string };
+    const { expenseId } = args as { expenseId: string };
+    return api.getBudgetsByBudgetIdBudgetEmployeesByBudgetEmployeeIdExpensesByExpenseId(budgetId, budgetEmployeeId, expenseId);
+  },
+
+  async coverflex_get_budgets_applications(api: CoverflexAPI) {
+    return api.getBudgetsApplications();
+  },
+
+  async coverflex_get_card(api: CoverflexAPI) {
+    return api.getCard();
+  },
+
+  async coverflex_get_card_3d_secure(api: CoverflexAPI) {
+    return api.getCard3dSecure();
+  },
+
+  async coverflex_get_card_apple_wallet_extension_token(api: CoverflexAPI) {
+    return api.getCardAppleWalletExtensionToken();
+  },
+
+  async coverflex_get_card_pin_one_time_token(api: CoverflexAPI) {
+    return api.getCardPinOneTimeToken();
+  },
+
+  async coverflex_get_card_pin_set(api: CoverflexAPI) {
+    return api.getCardPinSet();
+  },
+
+  async coverflex_get_card_time_based_otp(api: CoverflexAPI) {
+    return api.getCardTimeBasedOtp();
+  },
+
+  async coverflex_get_cards(api: CoverflexAPI) {
+    return api.getCards();
+  },
+
+  async coverflex_get_charges(api: CoverflexAPI) {
+    return api.getCharges();
+  },
+
+  async coverflex_get_communication_preferences(api: CoverflexAPI) {
+    return api.getCommunicationPreferences();
+  },
+
+  async coverflex_get_company(api: CoverflexAPI) {
+    return api.getCompany();
+  },
+
+  async coverflex_get_compensation(api: CoverflexAPI) {
+    return api.getCompensation();
+  },
+
+  async coverflex_get_compensation_benefits_category_slug_attributions(api: CoverflexAPI, args: unknown) {
+    const { category_slug } = args as { category_slug: string };
+    return api.getCompensationBenefitsByCategorySlugAttributions(category_slug);
+  },
+
+  async coverflex_get_compensation_benefits_category_slug_attributions_rollover(api: CoverflexAPI, args: unknown) {
+    const { category_slug } = args as { category_slug: string };
+    return api.getCompensationBenefitsByCategorySlugAttributionsRollover(category_slug);
+  },
+
+  async coverflex_get_compensation_periods(api: CoverflexAPI) {
+    return api.getCompensationPeriods();
+  },
+
+  async coverflex_get_compensation_spending_breakdown(api: CoverflexAPI) {
+    return api.getCompensationSpendingBreakdown();
+  },
+
+  async coverflex_get_credits(api: CoverflexAPI) {
+    return api.getCredits();
+  },
+
+  async coverflex_get_credits_config_auto_recharge(api: CoverflexAPI) {
+    return api.getCreditsConfigAutoRecharge();
+  },
+
+  async coverflex_get_discounts(api: CoverflexAPI) {
+    return api.getDiscounts();
+  },
+
+  async coverflex_get_establishments(api: CoverflexAPI) {
+    return api.getEstablishments();
+  },
+
+  async coverflex_get_establishments_id(api: CoverflexAPI, args: unknown) {
+    const { id } = args as { id: string };
+    return api.getEstablishmentsById(id);
+  },
+
+  async coverflex_get_family(api: CoverflexAPI) {
+    return api.getFamily();
+  },
+
+  async coverflex_get_features(api: CoverflexAPI) {
+    return api.getFeatures();
+  },
+
+  async coverflex_get_flexible_benefits_benefits_slug_summary(api: CoverflexAPI, args: unknown) {
+    const { slug } = args as { slug: string };
+    return api.getFlexibleBenefitsBenefitsBySlugSummary(slug);
+  },
+
+  async coverflex_get_flexible_benefits_rollover(api: CoverflexAPI) {
+    return api.getFlexibleBenefitsRollover();
+  },
+
+  async coverflex_get_identifications_documentType(api: CoverflexAPI, args: unknown) {
+    const { documentType } = args as { documentType: string };
+    return api.getIdentificationsByDocumentType(documentType);
+  },
+
+  async coverflex_get_insurance_operations(api: CoverflexAPI) {
+    return api.getInsuranceOperations();
+  },
+
+  async coverflex_get_insurance_policies_policy_id_operator(api: CoverflexAPI, args: unknown) {
+    const { policy_id } = args as { policy_id: string };
+    return api.getInsurancePoliciesByPolicyIdOperator(policy_id);
+  },
+
+  async coverflex_get_insurances(api: CoverflexAPI) {
+    return api.getInsurances();
+  },
+
+  async coverflex_get_insurances_id(api: CoverflexAPI, args: unknown) {
+    const { id } = args as { id: string };
+    return api.getInsurancesById(id);
+  },
+
+  async coverflex_get_insurances_id_familyMemberId(api: CoverflexAPI, args: unknown) {
+    const { id } = args as { id: string };
+    const { familyMemberId } = args as { familyMemberId: string };
+    return api.getInsurancesByIdByFamilyMemberId(id, familyMemberId);
+  },
+
+  async coverflex_get_insurances_id_family_members_not_included(api: CoverflexAPI, args: unknown) {
+    const { id } = args as { id: string };
+    return api.getInsurancesByIdFamilyMembersNotIncluded(id);
+  },
+
+  async coverflex_get_insurances_id_payroll_payments(api: CoverflexAPI, args: unknown) {
+    const { id } = args as { id: string };
+    return api.getInsurancesByIdPayrollPayments(id);
+  },
+
+  async coverflex_get_insurances_duplicated_family_members(api: CoverflexAPI) {
+    return api.getInsurancesDuplicatedFamilyMembers();
+  },
+
+  async coverflex_get_insurances_opt_in_eligible(api: CoverflexAPI) {
+    return api.getInsurancesOptInEligible();
+  },
+
+  async coverflex_get_insurances_opt_in_options(api: CoverflexAPI) {
+    return api.getInsurancesOptInOptions();
+  },
+
+  async coverflex_get_insurances_upgrade_options(api: CoverflexAPI) {
+    return api.getInsurancesUpgradeOptions();
+  },
+
+  async coverflex_get_marketplace_apple_orders_orderId(api: CoverflexAPI, args: unknown) {
+    const { orderId } = args as { orderId: string };
+    return api.getMarketplaceAppleOrdersByOrderId(orderId);
+  },
+
+  async coverflex_get_marketplace_apple_stores_apple_products_encodedReference(api: CoverflexAPI, args: unknown) {
+    const { encodedReference } = args as { encodedReference: string };
+    return api.getMarketplaceAppleStoresAppleProductsByEncodedReference(encodedReference);
+  },
+
+  async coverflex_get_meal_config(api: CoverflexAPI) {
+    return api.getMealConfig();
+  },
+
+  async coverflex_get_movements(api: CoverflexAPI) {
+    return api.getMovements();
+  },
+
+  async coverflex_get_movements_history(api: CoverflexAPI) {
+    return api.getMovementsHistory();
+  },
+
+  async coverflex_get_notifications_tokens(api: CoverflexAPI) {
+    return api.getNotificationsTokens();
+  },
+
+  async coverflex_get_operations(api: CoverflexAPI) {
+    return api.getOperations();
+  },
+
+  async coverflex_get_operations_id(api: CoverflexAPI, args: unknown) {
+    const { id } = args as { id: string };
+    return api.getOperationsById(id);
+  },
+
+  async coverflex_get_operations_id_files(api: CoverflexAPI, args: unknown) {
+    const { id } = args as { id: string };
+    return api.getOperationsByIdFiles(id);
+  },
+
+  async coverflex_get_orders_category(api: CoverflexAPI, args: unknown) {
+    const { category } = args as { category: string };
+    return api.getOrdersByCategory(category);
+  },
+
+  async coverflex_get_orders_category_id(api: CoverflexAPI, args: unknown) {
+    const { category } = args as { category: string };
+    const { id } = args as { id: string };
+    return api.getOrdersByCategoryById(category, id);
+  },
+
+  async coverflex_get_orders_donations_id(api: CoverflexAPI, args: unknown) {
+    const { id } = args as { id: string };
+    return api.getOrdersDonationsById(id);
+  },
+
+  async coverflex_get_orders_reimbursements_category_id(api: CoverflexAPI, args: unknown) {
+    const { category } = args as { category: string };
+    const { id } = args as { id: string };
+    return api.getOrdersReimbursementsByCategoryById(category, id);
+  },
+
+  async coverflex_get_payments_methods(api: CoverflexAPI) {
+    return api.getPaymentsMethods();
+  },
+
+  async coverflex_get_pockets(api: CoverflexAPI) {
+    return api.getPockets();
+  },
+
+  async coverflex_get_products(api: CoverflexAPI) {
+    return api.getProducts();
+  },
+
+  async coverflex_get_recurrence_instructions(api: CoverflexAPI) {
+    return api.getRecurrenceInstructions();
+  },
+
+  async coverflex_get_reimbursements_category_beneficiaries(api: CoverflexAPI, args: unknown) {
+    const { category } = args as { category: string };
+    return api.getReimbursementsByCategoryBeneficiaries(category);
+  },
+
+  async coverflex_get_reimbursements_reimbursable_items(api: CoverflexAPI) {
+    return api.getReimbursementsReimbursableItems();
+  },
+
+  async coverflex_get_salary_ewa(api: CoverflexAPI) {
+    return api.getSalaryEwa();
+  },
+
+  async coverflex_get_salary_ewa_calendar(api: CoverflexAPI) {
+    return api.getSalaryEwaCalendar();
+  },
+
+  async coverflex_get_salary_ewa_requests(api: CoverflexAPI) {
+    return api.getSalaryEwaRequests();
+  },
+
+  async coverflex_get_sca_send_otp(api: CoverflexAPI) {
+    return api.getScaSendOtp();
+  },
+
+  async coverflex_get_security_phone(api: CoverflexAPI) {
+    return api.getSecurityPhone();
+  },
+
+  async coverflex_get_spotlights(api: CoverflexAPI) {
+    return api.getSpotlights();
+  },
+
+  async coverflex_get_tax_profile(api: CoverflexAPI) {
+    return api.getTaxProfile();
+  },
+
+  async coverflex_get_vouchers_type(api: CoverflexAPI, args: unknown) {
+    const { type } = args as { type: string };
+    return api.getVouchersByType(type);
+  },
+
+  async coverflex_get_vouchers_type_id(api: CoverflexAPI, args: unknown) {
+    const { type } = args as { type: string };
+    const { id } = args as { id: string };
+    return api.getVouchersByTypeById(type, id);
+  },
+
+  async coverflex_get_vouchers_balance(api: CoverflexAPI) {
+    return api.getVouchersBalance();
+  }

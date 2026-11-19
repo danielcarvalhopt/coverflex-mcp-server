@@ -1,0 +1,925 @@
+[
+  {
+    "name": "coverflex_get_userId",
+    "description": "Perfil / empresa / família / documentos - EMPLOYEE.DETAIL.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The userId"
+        }
+      },
+      "required": [
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_access_restrictions",
+    "description": "Auth / sessão / SCA - EMPLOYEE.ACCESS_RESTRICTIONS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_accounts",
+    "description": "Auth / sessão / SCA - EMPLOYEE.ACCOUNTS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_actions",
+    "description": "Notificações / spotlights / app - EMPLOYEE.ACTIONS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_benefits",
+    "description": "Benefícios / produtos - EMPLOYEE.BENEFITS.ROOT (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_benefits_slug",
+    "description": "Benefícios / produtos - EMPLOYEE.BENEFITS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_benefits_slug_products",
+    "description": "Benefícios / produtos - EMPLOYEE.BENEFITS.PRODUCTS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_benefits_opt_in",
+    "description": "Benefícios / produtos - EMPLOYEE.BENEFITS.OPTIN (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_budgets",
+    "description": "Budgets - EMPLOYEE.BUDGETS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_budgets_budgetEmployeeId_member",
+    "description": "Budgets - EMPLOYEE.BUDGETS.FAMILY_MEMBER (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "budgetEmployeeId": {
+          "type": "string",
+          "description": "The budgetEmployeeId"
+        }
+      },
+      "required": [
+        "budgetEmployeeId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_budgets_budgetId",
+    "description": "Budgets - EMPLOYEE.BUDGETS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "budgetId": {
+          "type": "string",
+          "description": "The budgetId"
+        }
+      },
+      "required": [
+        "budgetId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_budgets_budgetId_application_template",
+    "description": "Budgets - EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.TEMPLATE (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "budgetId": {
+          "type": "string",
+          "description": "The budgetId"
+        }
+      },
+      "required": [
+        "budgetId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_budgets_budgetId_applications_applicationId",
+    "description": "Budgets - EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "budgetId": {
+          "type": "string",
+          "description": "The budgetId"
+        },
+        "applicationId": {
+          "type": "string",
+          "description": "The applicationId"
+        }
+      },
+      "required": [
+        "budgetId",
+        "applicationId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_budgets_budgetId_budget_employees",
+    "description": "Budgets - EMPLOYEE.BUDGETS.BUDGET_EMPLOYEES.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "budgetId": {
+          "type": "string",
+          "description": "The budgetId"
+        }
+      },
+      "required": [
+        "budgetId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_budgets_budgetId_budget_employees_budgetEmployeeId_expenses_expenseId",
+    "description": "Budgets - EMPLOYEE.BUDGETS.BUDGET_EMPLOYEES.EXPENSES.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "budgetId": {
+          "type": "string",
+          "description": "The budgetId"
+        },
+        "budgetEmployeeId": {
+          "type": "string",
+          "description": "The budgetEmployeeId"
+        },
+        "expenseId": {
+          "type": "string",
+          "description": "The expenseId"
+        }
+      },
+      "required": [
+        "budgetId",
+        "budgetEmployeeId",
+        "expenseId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_budgets_applications",
+    "description": "Budgets - EMPLOYEE.BUDGETS.APPLICATIONS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_card",
+    "description": "Cartão - EMPLOYEE.CARD.ROOT (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_card_3d_secure",
+    "description": "Cartão - EMPLOYEE.CARD.3D_SECURE.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_card_apple_wallet_extension_token",
+    "description": "Cartão - EMPLOYEE.XPAYS.APPLE_WALLET_EXTENSION_TOKEN (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_card_pin_one_time_token",
+    "description": "Cartão - EMPLOYEE.CARD.PIN.ONE_TIME_TOKEN (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_card_pin_set",
+    "description": "Cartão - EMPLOYEE.CARD.PIN.SET_OLD (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_card_time_based_otp",
+    "description": "Cartão - EMPLOYEE.XPAYS.TIME_BASED_OTP (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_cards",
+    "description": "Cartão - EMPLOYEE.CARD.CARDS (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_charges",
+    "description": "Refeição (meal) / créditos / rede - EMPLOYEE.CHARGES.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_communication_preferences",
+    "description": "Perfil / empresa / família / documentos - COMMUNICATION_PREFERENCES.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_company",
+    "description": "Perfil / empresa / família / documentos - EMPLOYEE.COMPANY (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_compensation",
+    "description": "Compensação / plafond flex - EMPLOYEE.COMPENSATION.ROOT (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_compensation_benefits_category_slug_attributions",
+    "description": "Compensação / plafond flex - EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category_slug": {
+          "type": "string",
+          "description": "The category_slug"
+        }
+      },
+      "required": [
+        "category_slug"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_compensation_benefits_category_slug_attributions_rollover",
+    "description": "Compensação / plafond flex - EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category_slug": {
+          "type": "string",
+          "description": "The category_slug"
+        }
+      },
+      "required": [
+        "category_slug"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_compensation_periods",
+    "description": "Compensação / plafond flex - EMPLOYEE.COMPENSATION.PERIODS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_compensation_spending_breakdown",
+    "description": "Compensação / plafond flex - EMPLOYEE.COMPENSATION.SPENDING_BREAKDOWN (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_credits",
+    "description": "Refeição (meal) / créditos / rede - EMPLOYEE.CREDITS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_credits_config_auto_recharge",
+    "description": "Refeição (meal) / créditos / rede - EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_discounts",
+    "description": "Descontos - API_ROUTES.DISCOUNTS (legacy) (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_establishments",
+    "description": "Refeição (meal) / créditos / rede - EMPLOYEE.ESTABLISHMENTS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_establishments_id",
+    "description": "Refeição (meal) / créditos / rede - EMPLOYEE.ESTABLISHMENTS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_family",
+    "description": "Perfil / empresa / família / documentos - EMPLOYEE.FAMILY.ROOT (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_features",
+    "description": "Notificações / spotlights / app - EMPLOYEE.FEATURES (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_flexible_benefits_benefits_slug_summary",
+    "description": "Compensação / plafond flex - EMPLOYEE.FLEXIBLE_BENEFITS.BENEFITS.SUMMARY (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_flexible_benefits_rollover",
+    "description": "Compensação / plafond flex - EMPLOYEE.FLEXIBLE_BENEFITS.ROLLOVER (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_identifications_documentType",
+    "description": "Perfil / empresa / família / documentos - EMPLOYEE.IDENTIFICATIONS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "documentType": {
+          "type": "string",
+          "description": "The documentType"
+        }
+      },
+      "required": [
+        "documentType"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_insurance_operations",
+    "description": "Seguros - INSURANCE_ENDPOINTS.OPERATIONS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_insurance_policies_policy_id_operator",
+    "description": "Seguros - EMPLOYEE.INSURANCES.POLICY_OPERATOR (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "description": "The policy_id"
+        }
+      },
+      "required": [
+        "policy_id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_insurances",
+    "description": "Seguros - EMPLOYEE.INSURANCES.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_insurances_id",
+    "description": "Seguros - EMPLOYEE.INSURANCES.POLICY (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_insurances_id_familyMemberId",
+    "description": "Seguros - EMPLOYEE.INSURANCES.COVERED_MEMBER (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id"
+        },
+        "familyMemberId": {
+          "type": "string",
+          "description": "The familyMemberId"
+        }
+      },
+      "required": [
+        "id",
+        "familyMemberId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_insurances_id_family_members_not_included",
+    "description": "Seguros - EMPLOYEE.INSURANCES.NOT_COVERED_MEMBERS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_insurances_id_payroll_payments",
+    "description": "Seguros - EMPLOYEE.INSURANCES.PAYROLL_PAYMENTS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_insurances_duplicated_family_members",
+    "description": "Seguros - EMPLOYEE.INSURANCES.DUPLICATED_FAMILY_MEMBERS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_insurances_opt_in_eligible",
+    "description": "Seguros - EMPLOYEE.INSURANCES.OPT_IN_ELIGIBILITY (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_insurances_opt_in_options",
+    "description": "Seguros - EMPLOYEE.INSURANCES.AVAILABLE_OPTIONS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_insurances_upgrade_options",
+    "description": "Seguros - EMPLOYEE.INSURANCES.UPGRADE_OPTIONS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_marketplace_apple_orders_orderId",
+    "description": "Pedidos / reembolsos / encomendas - EMPLOYEE.MARKETPLACE.APPLE.ORDERS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "The orderId"
+        }
+      },
+      "required": [
+        "orderId"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_marketplace_apple_stores_apple_products_encodedReference",
+    "description": "Marketplace (Apple, lojas) - EMPLOYEE.MARKETPLACE.APPLE.STORES.APPLE.PRODUCTS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "encodedReference": {
+          "type": "string",
+          "description": "The encodedReference"
+        }
+      },
+      "required": [
+        "encodedReference"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_meal_config",
+    "description": "Refeição (meal) / créditos / rede - EMPLOYEE.MEAL.CONFIG.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_movements",
+    "description": "Saldos e movimentos - EMPLOYEE.MOVEMENTS.ROOT (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_movements_history",
+    "description": "Saldos e movimentos - EMPLOYEE.MOVEMENTS.HISTORY (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_notifications_tokens",
+    "description": "Notificações / spotlights / app - EMPLOYEE.NOTIFICATIONS.TOKEN (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_operations",
+    "description": "Operações / atividade - EMPLOYEE.OPERATIONS.ROOT (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_operations_id",
+    "description": "Operações / atividade - EMPLOYEE.OPERATIONS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_operations_id_files",
+    "description": "Operações / atividade - EMPLOYEE.OPERATIONS.VOUCHER (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_orders_category",
+    "description": "Pedidos / reembolsos / encomendas - EMPLOYEE.ORDERS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "The category"
+        }
+      },
+      "required": [
+        "category"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_orders_category_id",
+    "description": "Pedidos / reembolsos / encomendas - EMPLOYEE.ORDERS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "The category"
+        },
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "category",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_orders_donations_id",
+    "description": "Pedidos / reembolsos / encomendas - EMPLOYEE.ORDERS.DONATIONS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_orders_reimbursements_category_id",
+    "description": "Pedidos / reembolsos / encomendas - EMPLOYEE.ORDERS.REIMBURSEMENTS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "The category"
+        },
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "category",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_payments_methods",
+    "description": "Refeição (meal) / créditos / rede - EMPLOYEE.PAYMENTS.METHODS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_pockets",
+    "description": "Saldos e movimentos - EMPLOYEE.POCKETS (VERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_products",
+    "description": "Benefícios / produtos - EMPLOYEE.PRODUCTS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_recurrence_instructions",
+    "description": "Pedidos / reembolsos / encomendas - EMPLOYEE.RECURRENCE.INSTRUCTIONS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_reimbursements_category_beneficiaries",
+    "description": "Pedidos / reembolsos / encomendas - EMPLOYEE.REIMBURSEMENTS.BENEFICIARIES (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "The category"
+        }
+      },
+      "required": [
+        "category"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_reimbursements_reimbursable_items",
+    "description": "Pedidos / reembolsos / encomendas - EMPLOYEE.REIMBURSEMENTS.REIMBURSABLE_ITEMS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_salary_ewa",
+    "description": "Flexpay (EWA) - EMPLOYEE.SALARY.EWA.DETAILS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_salary_ewa_calendar",
+    "description": "Flexpay (EWA) - EMPLOYEE.SALARY.EWA.CALENDAR (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_salary_ewa_requests",
+    "description": "Flexpay (EWA) - EMPLOYEE.SALARY.EWA.REQUESTS (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_sca_send_otp",
+    "description": "Auth / sessão / SCA - EMPLOYEE.SCA.OTP_CODE (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_security_phone",
+    "description": "Auth / sessão / SCA - EMPLOYEE.SECURITY_PHONE (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_spotlights",
+    "description": "Notificações / spotlights / app - EMPLOYEE.SPOTLIGHTS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_tax_profile",
+    "description": "Perfil / empresa / família / documentos - EMPLOYEE.TAX_PROFILE (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "coverflex_get_vouchers_type",
+    "description": "Vouchers (creche, educação, mobilidade) - EMPLOYEE.VOUCHERS.ROOT (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "The type"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_vouchers_type_id",
+    "description": "Vouchers (creche, educação, mobilidade) - EMPLOYEE.VOUCHERS.DETAIL (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "The type"
+        },
+        "id": {
+          "type": "string",
+          "description": "The id"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "coverflex_get_vouchers_balance",
+    "description": "Vouchers (creche, educação, mobilidade) - EMPLOYEE.VOUCHERS.BALANCE (UNVERIFIED endpoint)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  }
+]
