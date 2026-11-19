@@ -1,0 +1,756 @@
+{
+  "source": "Parsed from docs/source/endpoints_table_2a01.md",
+  "date": "2026-11-19",
+  "total_employee_get_endpoints": 83,
+  "excluded": 2,
+  "verified": 9,
+  "endpoints": [
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.DETAIL.ROOT",
+      "methods": "GET, PATCH",
+      "path": "/employee/:userId",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.ACCESS_RESTRICTIONS",
+      "methods": "GET",
+      "path": "/employee/access-restrictions",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.ACCOUNTS.ROOT",
+      "methods": "GET",
+      "path": "/employee/accounts",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Notificações / spotlights / app",
+      "key": "EMPLOYEE.ACTIONS",
+      "methods": "GET",
+      "path": "/employee/actions",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "EMPLOYEE.BENEFITS.ROOT",
+      "methods": "GET",
+      "path": "/employee/benefits",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "EMPLOYEE.BENEFITS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/benefits/:slug",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "EMPLOYEE.BENEFITS.PRODUCTS",
+      "methods": "GET",
+      "path": "/employee/benefits/:slug/products",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "EMPLOYEE.BENEFITS.OPTIN",
+      "methods": "GET, PUT",
+      "path": "/employee/benefits/opt-in",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.ROOT",
+      "methods": "GET",
+      "path": "/employee/budgets",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.FAMILY_MEMBER",
+      "methods": "GET, POST",
+      "path": "/employee/budgets/:budgetEmployeeId/member",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/budgets/:budgetId",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.TEMPLATE",
+      "methods": "GET",
+      "path": "/employee/budgets/:budgetId/application_template",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.BUDGET_APPLICATIONS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/budgets/:budgetId/applications/:applicationId",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.BUDGET_EMPLOYEES.ROOT",
+      "methods": "GET",
+      "path": "/employee/budgets/:budgetId/budget_employees",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.BUDGET_EMPLOYEES.EXPENSES.DETAIL",
+      "methods": "GET",
+      "path": "/employee/budgets/:budgetId/budget_employees/:budgetEmployeeId/expenses/:expenseId",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Budgets",
+      "key": "EMPLOYEE.BUDGETS.APPLICATIONS.ROOT",
+      "methods": "GET",
+      "path": "/employee/budgets/applications",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.ROOT",
+      "methods": "DELETE, GET, POST",
+      "path": "/employee/card",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.3D_SECURE.ROOT",
+      "methods": "GET",
+      "path": "/employee/card/3d-secure",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.XPAYS.APPLE_WALLET_EXTENSION_TOKEN",
+      "methods": "?",
+      "path": "/employee/card/apple-wallet-extension-token",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.PIN.ONE_TIME_TOKEN",
+      "methods": "?",
+      "path": "/employee/card/pin/one-time-token",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.PIN.SET_OLD",
+      "methods": "?",
+      "path": "/employee/card/pin/set",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.XPAYS.TIME_BASED_OTP",
+      "methods": "?",
+      "path": "/employee/card/time-based-otp",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Cartão",
+      "key": "EMPLOYEE.CARD.CARDS",
+      "methods": "GET",
+      "path": "/employee/cards",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Cartão",
+      "key": "CARD_ENDPOINTS.SENSITIVE_DETAILS",
+      "methods": "POST",
+      "path": "/employee/cards/:id/sensitive-details",
+      "confidence": "unverified",
+      "excluded": "security-pan-cvv",
+      "isRead": false
+    },
+    {
+      "category": "Cartão",
+      "key": "CARD_ENDPOINTS.SENSITIVE_PIN",
+      "methods": "POST",
+      "path": "/employee/cards/:id/sensitive-pin",
+      "confidence": "unverified",
+      "excluded": "security-pin",
+      "isRead": false
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.CHARGES.ROOT",
+      "methods": "?",
+      "path": "/employee/charges",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "COMMUNICATION_PREFERENCES.ROOT",
+      "methods": "GET",
+      "path": "/employee/communication-preferences",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.COMPANY",
+      "methods": "GET",
+      "path": "/employee/company",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.COMPENSATION.ROOT",
+      "methods": "GET",
+      "path": "/employee/compensation",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROOT",
+      "methods": "GET",
+      "path": "/employee/compensation/benefits/:category_slug/attributions",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.COMPENSATION.BENEFITS.ATTRIBUTIONS.ROLLOVER",
+      "methods": "GET, PATCH",
+      "path": "/employee/compensation/benefits/:category_slug/attributions/rollover",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.COMPENSATION.PERIODS",
+      "methods": "GET",
+      "path": "/employee/compensation/periods",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.COMPENSATION.SPENDING_BREAKDOWN",
+      "methods": "GET",
+      "path": "/employee/compensation/spending-breakdown",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.CREDITS.ROOT",
+      "methods": "GET",
+      "path": "/employee/credits",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.CREDITS.CONFIG.AUTO_RECHARGE",
+      "methods": "DELETE, GET, PATCH, POST",
+      "path": "/employee/credits/config/auto-recharge",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Descontos",
+      "key": "API_ROUTES.DISCOUNTS (legacy)",
+      "methods": "GET",
+      "path": "/employee/discounts",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.ESTABLISHMENTS.ROOT",
+      "methods": "GET",
+      "path": "/employee/establishments",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.ESTABLISHMENTS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/establishments/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.FAMILY.ROOT",
+      "methods": "GET, PATCH, POST",
+      "path": "/employee/family",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Notificações / spotlights / app",
+      "key": "EMPLOYEE.FEATURES",
+      "methods": "GET",
+      "path": "/employee/features",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.FLEXIBLE_BENEFITS.BENEFITS.SUMMARY",
+      "methods": "GET",
+      "path": "/employee/flexible-benefits/benefits/:slug/summary",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Compensação / plafond flex",
+      "key": "EMPLOYEE.FLEXIBLE_BENEFITS.ROLLOVER",
+      "methods": "GET",
+      "path": "/employee/flexible-benefits/rollover",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.IDENTIFICATIONS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/identifications/:documentType",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "INSURANCE_ENDPOINTS.OPERATIONS",
+      "methods": "GET",
+      "path": "/employee/insurance/operations",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.POLICY_OPERATOR",
+      "methods": "GET",
+      "path": "/employee/insurance/policies/:policy_id/operator",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.ROOT",
+      "methods": "GET",
+      "path": "/employee/insurances",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.POLICY",
+      "methods": "GET",
+      "path": "/employee/insurances/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.COVERED_MEMBER",
+      "methods": "GET, PATCH, POST",
+      "path": "/employee/insurances/:id/:familyMemberId",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.NOT_COVERED_MEMBERS",
+      "methods": "GET",
+      "path": "/employee/insurances/:id/family_members_not_included",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.PAYROLL_PAYMENTS",
+      "methods": "GET",
+      "path": "/employee/insurances/:id/payroll-payments",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.DUPLICATED_FAMILY_MEMBERS",
+      "methods": "GET",
+      "path": "/employee/insurances/duplicated-family-members",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.OPT_IN_ELIGIBILITY",
+      "methods": "GET",
+      "path": "/employee/insurances/opt-in/eligible",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.AVAILABLE_OPTIONS",
+      "methods": "GET",
+      "path": "/employee/insurances/opt-in/options",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Seguros",
+      "key": "EMPLOYEE.INSURANCES.UPGRADE_OPTIONS",
+      "methods": "GET, POST",
+      "path": "/employee/insurances/upgrade-options",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.MARKETPLACE.APPLE.ORDERS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/marketplace/apple/orders/:orderId",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Marketplace (Apple, lojas)",
+      "key": "EMPLOYEE.MARKETPLACE.APPLE.STORES.APPLE.PRODUCTS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/marketplace/apple/stores/apple/products/:encodedReference",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.MEAL.CONFIG.ROOT",
+      "methods": "GET",
+      "path": "/employee/meal/config",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Saldos e movimentos",
+      "key": "EMPLOYEE.MOVEMENTS.ROOT",
+      "methods": "GET",
+      "path": "/employee/movements",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Saldos e movimentos",
+      "key": "EMPLOYEE.MOVEMENTS.HISTORY",
+      "methods": "GET",
+      "path": "/employee/movements/history",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Notificações / spotlights / app",
+      "key": "EMPLOYEE.NOTIFICATIONS.TOKEN",
+      "methods": "?",
+      "path": "/employee/notifications/tokens",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Operações / atividade",
+      "key": "EMPLOYEE.OPERATIONS.ROOT",
+      "methods": "GET",
+      "path": "/employee/operations",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Operações / atividade",
+      "key": "EMPLOYEE.OPERATIONS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/operations/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Operações / atividade",
+      "key": "EMPLOYEE.OPERATIONS.VOUCHER",
+      "methods": "GET",
+      "path": "/employee/operations/:id/files",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.ROOT",
+      "methods": "GET, POST",
+      "path": "/employee/orders/:category",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.DETAIL",
+      "methods": "DELETE, GET, PATCH",
+      "path": "/employee/orders/:category/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.DONATIONS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/orders/donations/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.ORDERS.REIMBURSEMENTS.DETAIL",
+      "methods": "GET, PUT",
+      "path": "/employee/orders/reimbursements/:category/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Refeição (meal) / créditos / rede",
+      "key": "EMPLOYEE.PAYMENTS.METHODS.ROOT",
+      "methods": "GET",
+      "path": "/employee/payments/methods",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Saldos e movimentos",
+      "key": "EMPLOYEE.POCKETS",
+      "methods": "GET",
+      "path": "/employee/pockets",
+      "confidence": "verified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "EMPLOYEE.PRODUCTS",
+      "methods": "GET",
+      "path": "/employee/products",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.RECURRENCE.INSTRUCTIONS",
+      "methods": "GET, POST",
+      "path": "/employee/recurrence/instructions",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.REIMBURSEMENTS.BENEFICIARIES",
+      "methods": "GET",
+      "path": "/employee/reimbursements/:category/beneficiaries",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "EMPLOYEE.REIMBURSEMENTS.REIMBURSABLE_ITEMS",
+      "methods": "GET",
+      "path": "/employee/reimbursements/reimbursable-items",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Flexpay (EWA)",
+      "key": "EMPLOYEE.SALARY.EWA.DETAILS",
+      "methods": "GET",
+      "path": "/employee/salary/ewa",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Flexpay (EWA)",
+      "key": "EMPLOYEE.SALARY.EWA.CALENDAR",
+      "methods": "GET",
+      "path": "/employee/salary/ewa/calendar",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Flexpay (EWA)",
+      "key": "EMPLOYEE.SALARY.EWA.REQUESTS",
+      "methods": "?",
+      "path": "/employee/salary/ewa/requests",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SCA.OTP_CODE",
+      "methods": "?",
+      "path": "/employee/sca/send-otp",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Auth / sessão / SCA",
+      "key": "EMPLOYEE.SECURITY_PHONE",
+      "methods": "GET, PATCH",
+      "path": "/employee/security-phone",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Notificações / spotlights / app",
+      "key": "EMPLOYEE.SPOTLIGHTS.ROOT",
+      "methods": "GET",
+      "path": "/employee/spotlights",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Perfil / empresa / família / documentos",
+      "key": "EMPLOYEE.TAX_PROFILE",
+      "methods": "GET, POST, PUT",
+      "path": "/employee/tax-profile",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Vouchers (creche, educação, mobilidade)",
+      "key": "EMPLOYEE.VOUCHERS.ROOT",
+      "methods": "GET, POST",
+      "path": "/employee/vouchers/:type",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Vouchers (creche, educação, mobilidade)",
+      "key": "EMPLOYEE.VOUCHERS.DETAIL",
+      "methods": "GET",
+      "path": "/employee/vouchers/:type/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    },
+    {
+      "category": "Vouchers (creche, educação, mobilidade)",
+      "key": "EMPLOYEE.VOUCHERS.BALANCE",
+      "methods": "GET",
+      "path": "/employee/vouchers/balance",
+      "confidence": "unverified",
+      "excluded": null,
+      "isRead": true
+    }
+  ]
+}
