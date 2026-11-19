@@ -1,10 +1,118 @@
 {
   "source": "Parsed from docs/source/endpoints_table_2a01.md",
   "date": "2026-11-19",
-  "total_employee_get_endpoints": 83,
-  "excluded": 2,
+  "total_get_rows": 127,
+  "excluded_count": 9,
+  "excluded_by_reason": {
+    "pre-hire-offer-flow": 9
+  },
+  "mappable_endpoints": 118,
   "verified": 9,
+  "by_country": {
+    "germany": 5,
+    "italy": 14,
+    "global": 99
+  },
   "endpoints": [
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.DETAIL",
+      "methods": "GET",
+      "path": "/candidate/offers/:offer_id",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.BENEFITS",
+      "methods": "GET",
+      "path": "/candidate/offers/:offer_id/benefits",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.BENEFITS_SIMULATION",
+      "methods": "GET, POST",
+      "path": "/candidate/offers/:offer_id/benefits-simulation",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.BUDGETS",
+      "methods": "GET",
+      "path": "/candidate/offers/:offer_id/budgets",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.INSURANCE",
+      "methods": "GET",
+      "path": "/candidate/offers/:offer_id/insurance",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.PDF",
+      "methods": "?",
+      "path": "/candidate/offers/:offer_id/pdf",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.SIMULATION",
+      "methods": "GET",
+      "path": "/candidate/offers/:offer_id/simulation",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.TAX_PROFILE",
+      "methods": "GET, POST",
+      "path": "/candidate/offers/:offer_id/tax-profile",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Candidato / offer letter",
+      "key": "CANDIDATE.JOB_OFFERS.TAX_REGIONS",
+      "methods": "GET",
+      "path": "/candidate/tax-regions",
+      "confidence": "unverified",
+      "excluded": "pre-hire-offer-flow",
+      "excludeReason": "Candidate endpoints are pre-hire offer flow, not employee-facing",
+      "countrySpecific": null,
+      "isRead": true
+    },
     {
       "category": "Perfil / empresa / família / documentos",
       "key": "EMPLOYEE.DETAIL.ROOT",
@@ -12,6 +120,8 @@
       "path": "/employee/:userId",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -21,6 +131,8 @@
       "path": "/employee/access-restrictions",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -30,6 +142,8 @@
       "path": "/employee/accounts",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -39,6 +153,8 @@
       "path": "/employee/actions",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -48,6 +164,8 @@
       "path": "/employee/benefits",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -57,6 +175,8 @@
       "path": "/employee/benefits/:slug",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -66,6 +186,8 @@
       "path": "/employee/benefits/:slug/products",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -75,6 +197,8 @@
       "path": "/employee/benefits/opt-in",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -84,6 +208,8 @@
       "path": "/employee/budgets",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -93,6 +219,8 @@
       "path": "/employee/budgets/:budgetEmployeeId/member",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -102,6 +230,8 @@
       "path": "/employee/budgets/:budgetId",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -111,6 +241,8 @@
       "path": "/employee/budgets/:budgetId/application_template",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -120,6 +252,8 @@
       "path": "/employee/budgets/:budgetId/applications/:applicationId",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -129,6 +263,8 @@
       "path": "/employee/budgets/:budgetId/budget_employees",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -138,6 +274,8 @@
       "path": "/employee/budgets/:budgetId/budget_employees/:budgetEmployeeId/expenses/:expenseId",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -147,6 +285,8 @@
       "path": "/employee/budgets/applications",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -156,6 +296,8 @@
       "path": "/employee/card",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -165,6 +307,8 @@
       "path": "/employee/card/3d-secure",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -174,6 +318,8 @@
       "path": "/employee/card/apple-wallet-extension-token",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -183,6 +329,8 @@
       "path": "/employee/card/pin/one-time-token",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -192,6 +340,8 @@
       "path": "/employee/card/pin/set",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -201,6 +351,8 @@
       "path": "/employee/card/time-based-otp",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -210,25 +362,9 @@
       "path": "/employee/cards",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
-    },
-    {
-      "category": "Cartão",
-      "key": "CARD_ENDPOINTS.SENSITIVE_DETAILS",
-      "methods": "POST",
-      "path": "/employee/cards/:id/sensitive-details",
-      "confidence": "unverified",
-      "excluded": "security-pan-cvv",
-      "isRead": false
-    },
-    {
-      "category": "Cartão",
-      "key": "CARD_ENDPOINTS.SENSITIVE_PIN",
-      "methods": "POST",
-      "path": "/employee/cards/:id/sensitive-pin",
-      "confidence": "unverified",
-      "excluded": "security-pin",
-      "isRead": false
     },
     {
       "category": "Refeição (meal) / créditos / rede",
@@ -237,6 +373,8 @@
       "path": "/employee/charges",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -246,6 +384,8 @@
       "path": "/employee/communication-preferences",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -255,6 +395,8 @@
       "path": "/employee/company",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -264,6 +406,8 @@
       "path": "/employee/compensation",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -273,6 +417,8 @@
       "path": "/employee/compensation/benefits/:category_slug/attributions",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -282,6 +428,8 @@
       "path": "/employee/compensation/benefits/:category_slug/attributions/rollover",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -291,6 +439,8 @@
       "path": "/employee/compensation/periods",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -300,6 +450,8 @@
       "path": "/employee/compensation/spending-breakdown",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -309,6 +461,8 @@
       "path": "/employee/credits",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -318,6 +472,8 @@
       "path": "/employee/credits/config/auto-recharge",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -327,6 +483,8 @@
       "path": "/employee/discounts",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -336,6 +494,8 @@
       "path": "/employee/establishments",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -345,6 +505,8 @@
       "path": "/employee/establishments/:id",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -354,6 +516,8 @@
       "path": "/employee/family",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -363,6 +527,8 @@
       "path": "/employee/features",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -372,6 +538,8 @@
       "path": "/employee/flexible-benefits/benefits/:slug/summary",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -381,6 +549,8 @@
       "path": "/employee/flexible-benefits/rollover",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -390,6 +560,8 @@
       "path": "/employee/identifications/:documentType",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -399,6 +571,8 @@
       "path": "/employee/insurance/operations",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -408,6 +582,8 @@
       "path": "/employee/insurance/policies/:policy_id/operator",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -417,6 +593,8 @@
       "path": "/employee/insurances",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -426,6 +604,8 @@
       "path": "/employee/insurances/:id",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -435,6 +615,8 @@
       "path": "/employee/insurances/:id/:familyMemberId",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -444,6 +626,8 @@
       "path": "/employee/insurances/:id/family_members_not_included",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -453,6 +637,8 @@
       "path": "/employee/insurances/:id/payroll-payments",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -462,6 +648,8 @@
       "path": "/employee/insurances/duplicated-family-members",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -471,6 +659,8 @@
       "path": "/employee/insurances/opt-in/eligible",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -480,6 +670,8 @@
       "path": "/employee/insurances/opt-in/options",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -489,6 +681,19 @@
       "path": "/employee/insurances/upgrade-options",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.INVESTMENTS.RETIREMENT_POLICY.DETAIL",
+      "methods": "GET",
+      "path": "/employee/investments/retirement-policy/:policyId",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
       "isRead": true
     },
     {
@@ -498,6 +703,8 @@
       "path": "/employee/marketplace/apple/orders/:orderId",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -507,6 +714,8 @@
       "path": "/employee/marketplace/apple/stores/apple/products/:encodedReference",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -516,6 +725,8 @@
       "path": "/employee/meal/config",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -525,6 +736,8 @@
       "path": "/employee/movements",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -534,6 +747,8 @@
       "path": "/employee/movements/history",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -543,6 +758,8 @@
       "path": "/employee/notifications/tokens",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -552,6 +769,8 @@
       "path": "/employee/operations",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -561,6 +780,8 @@
       "path": "/employee/operations/:id",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -570,6 +791,8 @@
       "path": "/employee/operations/:id/files",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -579,6 +802,8 @@
       "path": "/employee/orders/:category",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -588,6 +813,8 @@
       "path": "/employee/orders/:category/:id",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -597,6 +824,8 @@
       "path": "/employee/orders/donations/:id",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -606,6 +835,8 @@
       "path": "/employee/orders/reimbursements/:category/:id",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -615,6 +846,19 @@
       "path": "/employee/payments/methods",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.PENSION_FUNDS.ROOT",
+      "methods": "GET",
+      "path": "/employee/pension-funds",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
       "isRead": true
     },
     {
@@ -624,6 +868,8 @@
       "path": "/employee/pockets",
       "confidence": "verified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -633,6 +879,8 @@
       "path": "/employee/products",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -642,6 +890,8 @@
       "path": "/employee/recurrence/instructions",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -651,6 +901,8 @@
       "path": "/employee/reimbursements/:category/beneficiaries",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -660,6 +912,8 @@
       "path": "/employee/reimbursements/reimbursable-items",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -669,6 +923,8 @@
       "path": "/employee/salary/ewa",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -678,6 +934,8 @@
       "path": "/employee/salary/ewa/calendar",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -687,6 +945,19 @@
       "path": "/employee/salary/ewa/requests",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.SAVINGS",
+      "methods": "GET",
+      "path": "/employee/savings",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
       "isRead": true
     },
     {
@@ -696,6 +967,8 @@
       "path": "/employee/sca/send-otp",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -705,6 +978,8 @@
       "path": "/employee/security-phone",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -714,6 +989,8 @@
       "path": "/employee/spotlights",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -723,6 +1000,52 @@
       "path": "/employee/tax-profile",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.TFR",
+      "methods": "GET, PATCH",
+      "path": "/employee/tfr",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.TFR_DOCUMENTS",
+      "methods": "GET",
+      "path": "/employee/tfr/documents",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.TFR_DOCUMENT",
+      "methods": "GET",
+      "path": "/employee/tfr/documents/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Poupança / reforma / TFR (IT)",
+      "key": "EMPLOYEE.TFR_ESTIMATION",
+      "methods": "GET",
+      "path": "/employee/tfr/estimation",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
       "isRead": true
     },
     {
@@ -732,6 +1055,8 @@
       "path": "/employee/vouchers/:type",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -741,6 +1066,8 @@
       "path": "/employee/vouchers/:type/:id",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     },
     {
@@ -750,6 +1077,338 @@
       "path": "/employee/vouchers/balance",
       "confidence": "unverified",
       "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.ALLOCATIONS.ROOT",
+      "methods": "GET",
+      "path": "/employee/welfare/allocations",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.ALLOCATION_DETAIL",
+      "methods": "?",
+      "path": "/employee/welfare/allocations/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.ALLOCATIONS.COUNT",
+      "methods": "GET",
+      "path": "/employee/welfare/allocations/count",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.BALANCE",
+      "methods": "GET",
+      "path": "/employee/welfare/balance",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.BENEFICIARIES",
+      "methods": "GET",
+      "path": "/employee/welfare/beneficiaries",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.CATEGORIES",
+      "methods": "GET",
+      "path": "/employee/welfare/categories",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Welfare (IT) / fringe",
+      "key": "EMPLOYEE.WELFARE.CONFIG.ROOT",
+      "methods": "GET",
+      "path": "/employee/welfare/config",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Italy",
+      "isRead": true
+    },
+    {
+      "category": "Outros / genéricos",
+      "key": "EXTERNAL_INTEGRATIONS",
+      "methods": "GET",
+      "path": "/external-integrations",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Outros / genéricos",
+      "key": "FORMS",
+      "methods": "GET",
+      "path": "/forms/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Outros / genéricos",
+      "key": "GENERIC_DOCUMENTS",
+      "methods": "GET",
+      "path": "/generic-documents/:language/:slug",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Outros / genéricos",
+      "key": "NPS.ROOT",
+      "methods": "GET",
+      "path": "/nps",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "V2.EMPLOYEE.ACTIVATION.USAGES",
+      "methods": "GET",
+      "path": "/v2/employee/activation/usages",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Saldos e movimentos",
+      "key": "V2.EMPLOYEE.BALANCES",
+      "methods": "GET",
+      "path": "/v2/employee/balances",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Outros / genéricos",
+      "key": "V2.EMPLOYEE.CATALOGUE.ROOT",
+      "methods": "GET",
+      "path": "/v2/employee/catalogue",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Outros / genéricos",
+      "key": "V2.EMPLOYEE.CATALOGUE.BALANCES",
+      "methods": "GET",
+      "path": "/v2/employee/catalogue/:id/balances",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Notificações / spotlights / app",
+      "key": "V2.EMPLOYEE.CMS.QUERY",
+      "methods": "GET",
+      "path": "/v2/employee/cms/query",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Alemanha (DE)",
+      "key": "DE_OCCASION_GIFTS.ATTRIBUTION",
+      "methods": "GET",
+      "path": "/v2/employee/de/occasion-gifts/attributions/:operationId",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Germany",
+      "isRead": true
+    },
+    {
+      "category": "Alemanha (DE)",
+      "key": "DE_OCCASION_GIFTS.OCCASIONS",
+      "methods": "GET",
+      "path": "/v2/employee/de/occasion-gifts/occasions",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Germany",
+      "isRead": true
+    },
+    {
+      "category": "Alemanha (DE)",
+      "key": "DE_POSTAL_CODE_ZONE.ROOT",
+      "methods": "GET, PUT",
+      "path": "/v2/employee/de/postal-code-zone",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Germany",
+      "isRead": true
+    },
+    {
+      "category": "Alemanha (DE)",
+      "key": "DE_POSTAL_CODE_ZONE.OFFICE_ADDRESSES",
+      "methods": "GET",
+      "path": "/v2/employee/de/postal-code-zone/office-addresses",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Germany",
+      "isRead": true
+    },
+    {
+      "category": "Alemanha (DE)",
+      "key": "DE_POSTAL_CODE_ZONE.PREVIEW",
+      "methods": "GET",
+      "path": "/v2/employee/de/postal-code-zone/preview",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": "Germany",
+      "isRead": true
+    },
+    {
+      "category": "Descontos",
+      "key": "V2.EMPLOYEE.DISCOUNTS.ROOT",
+      "methods": "GET",
+      "path": "/v2/employee/discounts",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Outros / genéricos",
+      "key": "V2.EMPLOYEE.FORMS.DETAIL",
+      "methods": "GET",
+      "path": "/v2/employee/forms/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Operações / atividade",
+      "key": "V2.EMPLOYEE.OPERATIONS.ROOT",
+      "methods": "GET",
+      "path": "/v2/employee/operations",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Operações / atividade",
+      "key": "OPERATIONS_ENDPOINTS.V2_DETAIL",
+      "methods": "GET",
+      "path": "/v2/employee/operations/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "V2.EMPLOYEE.PRODUCTS.ROOT",
+      "methods": "GET",
+      "path": "/v2/employee/products",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "V2.EMPLOYEE.PRODUCTS.DETAIL",
+      "methods": "GET",
+      "path": "/v2/employee/products/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Benefícios / produtos",
+      "key": "V2.EMPLOYEE.PRODUCTS.BALANCES",
+      "methods": "GET",
+      "path": "/v2/employee/products/:id/balances",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Pedidos / reembolsos / encomendas",
+      "key": "REQUESTS.DETAIL",
+      "methods": "GET",
+      "path": "/v2/employee/requests/:id",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
+      "isRead": true
+    },
+    {
+      "category": "Notificações / spotlights / app",
+      "key": "V2.EMPLOYEE.SPOTLIGHTS.ROOT",
+      "methods": "GET",
+      "path": "/v2/employee/spotlights",
+      "confidence": "unverified",
+      "excluded": null,
+      "excludeReason": null,
+      "countrySpecific": null,
       "isRead": true
     }
   ]

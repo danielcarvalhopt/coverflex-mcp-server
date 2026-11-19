@@ -47,12 +47,13 @@ const client = new CoverflexClient({
 
 // Helper to convert path to tool name
 function pathToToolName(path: string): string {
-  return 'coverflex_get_' + path
-    .replace('/employee/', '')
+  const toolName = 'coverflex_get_' + path
+    .replace(/^\//, '') // Remove leading slash
     .replace(/\//g, '_')
     .replace(/:(\w+)/g, '$1')
     .replace(/-/g, '_')
     .replace(/__+/g, '_');
+  return toolName;
 }
 
 // Helper to extract params from path
@@ -74,9 +75,16 @@ const tools = parsedEndpoints.endpoints
       properties[p] = { type: 'string', description: `The ${p}` };
     });
     
+    // Build description with country marker if applicable
+    let description = ep.key.replace(/EMPLOYEE\./g, '').replace(/V2\./g, 'v2 ').replace(/\./g, ' ');
+    if (ep.countrySpecific) {
+      description += ` [${ep.countrySpecific}-specific]`;
+    }
+    description += ` (${verified})`;
+    
     return {
       name: toolName,
-      description: `${ep.key.replace(/EMPLOYEE\./g, '').replace(/\./g, ' ')} (${verified})`,
+      description,
       inputSchema: {
         type: 'object' as const,
         properties,
@@ -164,7 +172,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.error(`Coverflex MCP server v2.1 (${tools.length} tools from source data)`);
+  console.error(`Coverflex MCP server v2.1 (${tools.length} tools from ${parsedEndpoints.total_get_rows} GET rows, ${parsedEndpoints.excluded_count} excluded)`);
 }
 
 main().catch((error) => {

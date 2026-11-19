@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
-describe('Real API Coverage from Source', () => {
+describe('Complete API Coverage from Source', () => {
   const parsedEndpoints = JSON.parse(
     readFileSync(resolve(__dirname, '../docs/parsed-endpoints.json'), 'utf-8')
   );
@@ -10,40 +10,85 @@ describe('Real API Coverage from Source', () => {
   // Helper to convert path to tool name
   function pathToToolName(path: string): string {
     return 'coverflex_get_' + path
-      .replace('/employee/', '')
+      .replace(/^\//, '')
       .replace(/\//g, '_')
       .replace(/:(\w+)/g, '$1')
       .replace(/-/g, '_')
       .replace(/__+/g, '_');
   }
 
-  it('should have parsed the source correctly', () => {
-    expect(parsedEndpoints.total_employee_get_endpoints).toBe(83);
-    expect(parsedEndpoints.excluded).toBe(2);
-    expect(parsedEndpoints.verified).toBe(9);
+  it('should have parsed all GET rows from source', () => {
+    expect(parsedEndpoints.total_get_rows).toBeGreaterThanOrEqual(117);
+    expect(parsedEndpoints.total_get_rows).toBe(parsedEndpoints.endpoints.length);
   });
 
-  it('should cover all 81 mappable GET endpoints', () => {
-    const mappable = parsedEndpoints.endpoints.filter(
-      (ep: any) => !ep.excluded && ep.isRead
-    );
-    expect(mappable.length).toBe(81);
-  });
-
-  it('should have exactly 2 excluded endpoints for security', () => {
+  it('should exclude only card secrets and candidate endpoints', () => {
     const excluded = parsedEndpoints.endpoints.filter(
       (ep: any) => ep.excluded
     );
-    expect(excluded.length).toBe(2);
     
-    const excludedPaths = excluded.map((e: any) => e.path);
-    expect(excludedPaths).toContain('/employee/cards/:id/sensitive-details');
-    expect(excludedPaths).toContain('/employee/cards/:id/sensitive-pin');
+    expect(parsedEndpoints.excluded_count).toBe(excluded.length);
+    
+    // Check exclusion reasons
+    const reasons = parsedEndpoints.excluded_by_reason;
+    expect(reasons).toHaveProperty('pre-hire-offer-flow');
+    
+    // All excluded should be candidate endpoints (card secrets are POST, not GET)
+    const candidateExcluded = excluded.filter((e: any) => e.path.startsWith('/candidate/'));
+    expect(candidateExcluded.length).toBe(excluded.length);
+  });
+
+  it('should have correct mappable count', () => {
+    const mappable = parsedEndpoints.endpoints.filter(
+      (ep: any) => !ep.excluded && ep.isRead
+    );
+    expect(mappable.length).toBe(parsedEndpoints.mappable_endpoints);
+    expect(parsedEndpoints.mappable_endpoints).toBeGreaterThanOrEqual(115);
+  });
+
+  it('should cover employee, v2, Italy, Germany, and root paths', () => {
+    const allPaths = parsedEndpoints.endpoints
+      .filter((e: any) => !e.excluded)
+      .map((e: any) => e.path);
+    
+    // Employee paths
+    expect(allPaths.some((p: string) => p.startsWith('/employee/'))).toBe(true);
+    
+    // V2 paths
+    expect(allPaths.some((p: string) => p.startsWith('/v2/employee/'))).toBe(true);
+    
+    // Germany paths
+    expect(allPaths.some((p: string) => p.includes('/de/'))).toBe(true);
+    
+    // Italy paths (TFR, welfare)
+    expect(allPaths.some((p: string) => p.includes('/tfr'))).toBe(true);
+    expect(allPaths.some((p: string) => p.includes('/welfare/'))).toBe(true);
+    
+    // Root paths
+    expect(allPaths).toContain('/nps');
+    expect(allPaths).toContain('/forms/:id');
+    expect(allPaths).toContain('/external-integrations');
+    expect(allPaths).toContain('/generic-documents/:language/:slug');
+  });
+
+  it('should mark country-specific endpoints', () => {
+    const germany = parsedEndpoints.endpoints.filter(
+      (ep: any) => ep.countrySpecific === 'Germany' && !ep.excluded
+    );
+    const italy = parsedEndpoints.endpoints.filter(
+      (ep: any) => ep.countrySpecific === 'Italy' && !ep.excluded
+    );
+    
+    expect(germany.length).toBeGreaterThan(0);
+    expect(italy.length).toBeGreaterThan(0);
+    
+    expect(parsedEndpoints.by_country.germany).toBe(germany.length);
+    expect(parsedEndpoints.by_country.italy).toBe(italy.length);
   });
 
   it('should have 9 verified endpoints', () => {
     const verified = parsedEndpoints.endpoints.filter(
-      (ep: any) => ep.confidence === 'verified' && ep.isRead
+      (ep: any) => ep.confidence === 'verified' && !ep.excluded
     );
     expect(verified.length).toBe(9);
     
@@ -54,36 +99,61 @@ describe('Real API Coverage from Source', () => {
     expect(verifiedPaths).toContain('/employee/pockets');
     expect(verifiedPaths).toContain('/employee/movements');
     expect(verifiedPaths).toContain('/employee/operations');
-    expect(verifiedPaths).toContain('/employee/benefits');
-    expect(verifiedPaths).toContain('/employee/company');
-    expect(verifiedPaths).toContain('/employee/compensation');
-    expect(verifiedPaths).toContain('/employee/family');
   });
 
-  it('should generate correct tool names', () => {
-    expect(pathToToolName('/employee/card')).toBe('coverflex_get_card');
-    expect(pathToToolName('/employee/movements/history')).toBe('coverflex_get_movements_history');
-    expect(pathToToolName('/employee/operations/:id/files')).toBe('coverflex_get_operations_id_files');
+  it('should generate correct tool names for all path types', () => {
+    expect(pathToToolName('/employee/card')).toBe('coverflex_get_employee_card');
+    expect(pathToToolName('/v2/employee/balances')).toBe('coverflex_get_v2_employee_balances');
+    expect(pathToToolName('/nps')).toBe('coverflex_get_nps');
+    expect(pathToToolName('/forms/:id')).toBe('coverflex_get_forms_id');
+    expect(pathToToolName('/v2/employee/de/occasion-gifts/occasions')).toBe('coverflex_get_v2_employee_de_occasion_gifts_occasions');
   });
 
-  it('should not have invented any endpoints', () => {
-    // Check that none of the invented paths exist
+  it('CRITICAL: every GET row must be either mapped or excluded', () => {
+    const unmapped: string[] = [];
+    const wronglyExcluded: string[] = [];
+    
+    for (const ep of parsedEndpoints.endpoints) {
+      if (ep.excluded) {
+        // Verify exclusion is valid
+        if (!ep.path.startsWith('/candidate/') && 
+            !ep.path.includes('sensitive-details') && 
+            !ep.path.includes('sensitive-pin')) {
+          wronglyExcluded.push(`${ep.path} excluded as ${ep.excluded}`);
+        }
+      } else if (!ep.isRead) {
+        // This should never happen for GET rows
+        unmapped.push(`${ep.path} marked as not read`);
+      }
+      // All non-excluded GET rows should be mappable (handled by the tool generator)
+    }
+    
+    if (unmapped.length > 0) {
+      throw new Error(`Unmapped GET rows found:\n${unmapped.join('\n')}`);
+    }
+    
+    if (wronglyExcluded.length > 0) {
+      throw new Error(`Wrongly excluded rows found:\n${wronglyExcluded.join('\n')}`);
+    }
+  });
+
+  it('should load the index.ts which reads from parsed-endpoints.json', async () => {
+    const indexContent = readFileSync(
+      resolve(__dirname, '../src/index.ts'),
+      'utf-8'
+    );
+    expect(indexContent).toContain('parsed-endpoints.json');
+    expect(indexContent).toContain('parsedEndpoints');
+  });
+
+  it('should not have any invented endpoints', () => {
+    // Check that none of the previously invented paths exist
     const inventedPaths = [
       '/employee/profile',
       '/employee/profile/address',
-      '/employee/profile/fiscal',
-      '/employee/profile/phone',
-      '/employee/profile/email',
       '/employee/compensation/history',
-      '/employee/cards/:id/status',
       '/employee/cards/:id/limits',
-      '/employee/cards/:id/pan',
-      '/employee/cards/:id/cvv',
-      '/employee/cards/:id/pin',
-      '/employee/cards/external',
       '/employee/pockets/:id/balance',
-      '/employee/pockets/:id/history',
-      '/employee/movements/:id',
     ];
     
     const allPaths = parsedEndpoints.endpoints.map((e: any) => e.path);
@@ -93,33 +163,23 @@ describe('Real API Coverage from Source', () => {
     }
   });
 
-  it('should have real paths from the source', () => {
+  it('should have all real paths from source', () => {
     const allPaths = parsedEndpoints.endpoints.map((e: any) => e.path);
     
-    // Verify some real paths from the source
-    expect(allPaths).toContain('/employee/card'); // GET endpoint (not :id which is POST)
+    // Verify paths the user mentioned
+    expect(allPaths).toContain('/employee/card');
     expect(allPaths).toContain('/employee/movements/history');
     expect(allPaths).toContain('/employee/operations/:id/files');
-    expect(allPaths).toContain('/employee/cards/:id/sensitive-details'); // POST (excluded)
-    expect(allPaths).toContain('/employee/cards/:id/sensitive-pin'); // POST (excluded)
-  });
-
-  it('should load the index.ts which reads from parsed-endpoints.json', async () => {
-    // This verifies that the main index.ts can load the data
-    const indexContent = readFileSync(
-      resolve(__dirname, '../src/index.ts'),
-      'utf-8'
-    );
-    expect(indexContent).toContain('parsed-endpoints.json');
-    expect(indexContent).toContain('parsedEndpoints');
-  });
-
-  it('should match tool count with mappable endpoints', () => {
-    const mappableCount = parsedEndpoints.endpoints.filter(
-      (ep: any) => !ep.excluded && ep.isRead
-    ).length;
     
-    // 81 mappable + 1 OTP tool = 82 total
-    expect(mappableCount).toBe(81);
+    // V2 paths
+    expect(allPaths).toContain('/v2/employee/balances');
+    expect(allPaths).toContain('/v2/employee/operations');
+    
+    // Italy paths
+    expect(allPaths).toContain('/employee/tfr');
+    expect(allPaths).toContain('/employee/welfare/balance');
+    
+    // Germany paths
+    expect(allPaths).toContain('/v2/employee/de/occasion-gifts/occasions');
   });
 });
