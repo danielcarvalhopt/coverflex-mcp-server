@@ -5,7 +5,9 @@ import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { CoverflexClient } from '../src/api/client.js';
+import { loadFile } from '../src/write/files.js';
 import { submitReimbursement, cancelReimbursement } from '../src/write/reimbursement.js';
+import { buildToolDefinitions } from '../src/write/registry.js';
 
 const BASE_URL = 'https://menhir-api.coverflex.com/api';
 const server = setupServer();
@@ -215,5 +217,49 @@ describe('reimbursement flow', () => {
       confirm: true,
     });
     expect(result).toEqual({ ok: true, data: { cancelled: true } });
+  });
+
+  it('accepts short file types and MIME types, and still infers a missing type from the extension', async () => {
+    const pdf = await loadFile({ path: invoicePath, content_type: 'pdf' }, 'files[]');
+    expect(pdf.contentType).toBe('application/pdf');
+    expect(pdf.filename).toMatch(/\.pdf$/);
+
+    const jpeg = await loadFile({
+      base64: Buffer.from('jpeg-bytes').toString('base64'),
+      filename: 'receipt.jpg',
+      content_type: 'image/jpeg',
+    }, 'files[]');
+    expect(jpeg.contentType).toBe('image/jpeg');
+
+    const png = await loadFile({
+      base64: Buffer.from('png-bytes').toString('base64'),
+      filename: 'receipt.PNG',
+      content_type: 'png',
+    }, 'files[]');
+    expect(png.contentType).toBe('image/png');
+
+    const inferred = await loadFile({ path: invoicePath }, 'files[]');
+    expect(inferred.contentType).toBe('application/pdf');
+
+    await expect(loadFile({
+      base64: Buffer.from('gif').toString('base64'),
+      filename: 'anim.gif',
+      content_type: 'gif',
+    }, 'files[]')).rejects.toThrow(/Unsupported file type gif/);
+  });
+
+  it('documents the invoice NIF rule and the pending_transfer / cancelled statuses', () => {
+    const tools = buildToolDefinitions(true);
+    const submit = tools.find((tool) => tool.name === 'coverflex_submit_reimbursement');
+    const put = tools.find((tool) => tool.name === 'coverflex_put_employee_orders_reimbursements_category_id');
+    for (const tool of [submit, put]) {
+      expect(tool?.description).toMatch(/product\.rules/);
+      expect(tool?.description).toMatch(/receipt_tax_number/);
+      expect(tool?.description).toMatch(/receipt_tax_number_type/);
+      expect(tool?.description).toMatch(/company/);
+      expect(tool?.description).toMatch(/technology/);
+      expect(tool?.description).toMatch(/pending_transfer/);
+      expect(tool?.description).toMatch(/cancelled/);
+    }
   });
 });

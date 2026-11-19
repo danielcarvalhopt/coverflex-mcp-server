@@ -112,7 +112,9 @@ That calls `POST /employee/sca/authenticate` with `{ "action", "otp", "operation
 
 `:category` is the benefit slug from `GET /employee/benefits` (`health-wellbeing`, `it-education`, …), not a product slug.
 
-Pass invoice files as `{ "path": "/path/to/invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. `amount_euros` is converted to cents (`10.50` becomes `1050`). The tool checks that the date is not in the future, the amount is positive, and each file exists and is a pdf, jpeg, png, heic, or webp of at most 10MB.
+Pass invoice files as `{ "path": "/path/to/invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. `content_type` may be a short name (`pdf`, `jpeg`, `png`, `heic`, `webp`) or a MIME type (`application/pdf`, `image/jpeg`, …). When it is omitted, the extension is used. `amount_euros` is converted to cents (`10.50` becomes `1050`). The tool checks that the date is not in the future, the amount is positive, and each file exists and is a pdf, jpeg, png, heic, or webp of at most 10MB.
+
+The order's `product.rules` (`receipt_tax_number` / `receipt_tax_number_type`, for example `"company"` for technology) says whose NIF the invoice must carry. A successful submit leaves the order at `pending_transfer`. Cancel moves it to `cancelled`.
 
 If the PUT returns 409 and `errors.status` includes `pending_orders`, the tool stops and tells you. Call it again with the same `order_id` and `confirm_reimbursement_creation: true`. That flag is never set on its own.
 

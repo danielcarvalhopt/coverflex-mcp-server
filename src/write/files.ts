@@ -13,7 +13,20 @@ const EXTENSION_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
 };
 
-const ALLOWED_TYPES = new Set(Object.values(EXTENSION_TYPES));
+const CANONICAL_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  'application/pdf': 'application/pdf',
+  jpeg: 'image/jpeg',
+  jpg: 'image/jpeg',
+  'image/jpeg': 'image/jpeg',
+  'image/jpg': 'image/jpeg',
+  png: 'image/png',
+  'image/png': 'image/png',
+  heic: 'image/heic',
+  'image/heic': 'image/heic',
+  webp: 'image/webp',
+  'image/webp': 'image/webp',
+};
 
 export interface FileInput {
   path?: string;
@@ -76,10 +89,11 @@ export function assertInvoiceNumber(value: string | undefined): void {
 
 function typeForName(filename: string, explicit?: string): string {
   if (explicit) {
-    if (!ALLOWED_TYPES.has(explicit)) {
+    const canonical = CANONICAL_TYPES[explicit.trim().toLowerCase()];
+    if (!canonical) {
       throw new InputError(`Unsupported file type ${explicit}. Use pdf, jpeg, png, heic, or webp.`);
     }
-    return explicit;
+    return canonical;
   }
   const dot = filename.lastIndexOf('.');
   const ext = dot >= 0 ? filename.slice(dot).toLowerCase() : '';

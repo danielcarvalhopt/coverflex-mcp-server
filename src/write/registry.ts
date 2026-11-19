@@ -51,7 +51,10 @@ const fileSchema = {
     path: { type: 'string', description: 'Local file path' },
     base64: { type: 'string', description: 'Base64 contents, if there is no local path' },
     filename: { type: 'string' },
-    content_type: { type: 'string', description: 'pdf, jpeg, png, heic, or webp' },
+    content_type: {
+      type: 'string',
+      description: 'Short name (pdf, jpeg, png, heic, webp) or MIME type (application/pdf, image/jpeg, image/png, image/heic, image/webp). Inferred from the filename extension when omitted.',
+    },
     field: { type: 'string', description: 'Multipart field name. Defaults to the endpoint file key.' },
   },
 };
@@ -195,7 +198,7 @@ function reimbursementTools(): ToolDefinition[] {
   return [
     {
       name: 'coverflex_submit_reimbursement',
-      description: 'Create a reimbursement from invoice files. Uploads POST /employee/orders/reimbursements/:category/files (multipart files[]), then PUT /employee/orders/reimbursements/:category/:order_id. amount_euros is converted to integer cents. purchased_at must be yyyy-MM-dd and not in the future. A 409 whose errors.status includes pending_orders is returned to you; confirm_reimbursement_creation is never set automatically. Pass order_id to skip the upload and only update an existing draft. :category is the benefit slug from GET /employee/benefits.',
+      description: 'Create a reimbursement from invoice files. Uploads POST /employee/orders/reimbursements/:category/files (multipart files[]), then PUT /employee/orders/reimbursements/:category/:order_id. amount_euros is converted to integer cents. purchased_at must be yyyy-MM-dd and not in the future. A 409 whose errors.status includes pending_orders is returned to you; confirm_reimbursement_creation is never set automatically. Pass order_id to skip the upload and only update an existing draft. :category is the benefit slug from GET /employee/benefits. The order response product.rules (receipt_tax_number / receipt_tax_number_type, for example "company" for technology) says whose NIF the invoice must carry. A successful PUT leaves the order status at pending_transfer. Cancel moves it to cancelled.',
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       inputSchema: {
         type: 'object',
@@ -238,7 +241,7 @@ function reimbursementTools(): ToolDefinition[] {
     },
     {
       name: writeToolName('PUT', '/employee/orders/reimbursements/:category/:id'),
-      description: 'PUT /employee/orders/reimbursements/:category/:id. Multipart: id, amount[amount] integer cents, amount[currency]=EUR, purchased_at, and optional description, vat_amount, invoice_number, fiscal_year, beneficiary_person_id, education_level, budget_employee_id, reimbursable_item_id (retirement-investment only), custom_fields[][<id>], confirm_reimbursement_creation, support_files[]. Sends Idempotency-Key. Body shape derived from the web bundle.',
+      description: 'PUT /employee/orders/reimbursements/:category/:id. Multipart: id, amount[amount] integer cents, amount[currency]=EUR, purchased_at, and optional description, vat_amount, invoice_number, fiscal_year, beneficiary_person_id, education_level, budget_employee_id, reimbursable_item_id (retirement-investment only), custom_fields[][<id>], confirm_reimbursement_creation, support_files[]. Sends Idempotency-Key. Body shape derived from the web bundle. The order response product.rules (receipt_tax_number / receipt_tax_number_type, for example "company" for technology) says whose NIF the invoice must carry. After this PUT the order status is pending_transfer. Cancel moves it to cancelled.',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       inputSchema: {
         type: 'object',

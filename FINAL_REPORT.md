@@ -37,7 +37,9 @@ Kept, with `unverified: returned 404 in live test (PT account)`:
 
 `/employee/card/apple-wallet-extension-token` and `/employee/card/time-based-otp` are marked mobile-app only. The live pass returned 400 (device parameters). Germany-specific tools were already labeled.
 
-Write request shapes still come from `docs/source/write_spec.json`. The live pass did not exercise writes.
+Live writes on a PT account (after `316127c`): communication-preferences PATCH, card lock, and card unlock succeeded. Reimbursement ran end to end: file upload returned `order_id`, PUT moved the order to `pending_transfer`, and cancel moved it to `cancelled`. The order's `product.rules` (`receipt_tax_number` / `receipt_tax_number_type`, `"company"` for technology) says whose NIF the invoice must carry. File `content_type` accepts short names and MIME types.
+
+Write request shapes still come from `docs/source/write_spec.json`.
 
 ## Counts
 
