@@ -15,7 +15,6 @@ import {
 } from './safety.js';
 import {
   callableEntries,
-  loadWriteSpec,
   pathParamNames,
   writeToolName,
   type WriteSpecEntry,
@@ -331,10 +330,12 @@ function genericWriteTool(entry: WriteSpecEntry): ToolDefinition {
     };
   }
   const fieldText = describeFields(entry.body);
-  if (plan.mode === 'typed' || plan.mode === 'passthrough') {
+  if (plan.mode === 'typed' || plan.mode === 'passthrough' || plan.jsonAlternative) {
     properties.body = {
       type: 'object',
-      description: `${plan.note} ${fieldText}`.trim(),
+      description: plan.jsonAlternative
+        ? 'JSON body for requests without file uploads. Use body alone, or fields and files for multipart.'
+        : `${plan.note} ${fieldText}`.trim(),
     };
   }
   if (plan.mode === 'multipart') {
@@ -516,7 +517,7 @@ export async function dispatchTool(
     return submitReimbursement(client, args as unknown as Parameters<typeof submitReimbursement>[1]);
   }
 
-  const entry = loadWriteSpec().find((item) => writeToolName(item.method, item.path) === name);
-  if (!entry || entry.method === 'unknown') return { ok: false, error: `Unknown tool: ${name}` };
+  const entry = callableEntries().find((item) => writeToolName(item.method, item.path) === name);
+  if (!entry) return { ok: false, error: `Unknown tool: ${name}` };
   return executeWrite(entry, args, client);
 }

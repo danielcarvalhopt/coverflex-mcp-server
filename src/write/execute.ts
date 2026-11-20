@@ -149,12 +149,14 @@ export async function executeWrite(
     return send(client, entry, path, args, {});
   }
 
-  const both = entry.content_type.includes('json') && entry.content_type.includes('multipart');
   const fileInputs = Array.isArray(args.files) ? args.files as FileInput[] : [];
-  const useMultipart = plan.mode === 'multipart' && (!both || fileInputs.length > 0 || args.body === undefined);
+  const rawFields = asRecord(args.fields) ?? {};
+  const useJson = plan.jsonAlternative && args.body !== undefined;
+  if (useJson && (!asRecord(args.body) || fileInputs.length > 0 || Object.keys(rawFields).length > 0)) {
+    return { ok: false, error: 'Pass a JSON object in body, or pass multipart fields and files. Choose one format.' };
+  }
 
-  if (plan.mode === 'multipart' && useMultipart) {
-    const rawFields = asRecord(args.fields) ?? {};
+  if (plan.mode === 'multipart' && !useJson) {
     const formFields: FormFieldPart[] = [];
     for (const [key, value] of Object.entries(rawFields)) {
       if (value === undefined || value === null || value === '') continue;
@@ -168,6 +170,11 @@ export async function executeWrite(
     } catch (error) {
       if (error instanceof InputError) return { ok: false, error: error.message };
       throw error;
+    }
+    if (formFields.length === 0 && formFiles.length === 0) {
+      return { ok: false, error: plan.jsonAlternative
+        ? 'Pass a JSON body or provide multipart fields or files.'
+        : 'Provide multipart fields or files.' };
     }
     if (!confirmed(args)) {
       return dryRun({

@@ -164,8 +164,34 @@ describe('reimbursement flow', () => {
     expect(puts).toBe(1);
   });
 
+  it.each([
+    ['an HTTP error', () => HttpResponse.json({ error: 'unavailable' }, { status: 500 })],
+    ['a network error', () => HttpResponse.error()],
+  ])('returns the draft ID after %s so the caller can resume without another upload', async (_label, fail) => {
+    let uploads = 0;
+    let updates = 0;
+    server.use(
+      http.post(`${BASE_URL}/employee/orders/reimbursements/:category/files`, () => {
+        uploads += 1;
+        return HttpResponse.json({ order_id: 'draft' });
+      }),
+      http.put(`${BASE_URL}/employee/orders/reimbursements/:category/:id`, ({ params }) => {
+        expect(params.id).toBe('draft');
+        updates += 1;
+        return updates === 1 ? fail() : new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const failed = await submitReimbursement(client, baseInput());
+    expect(failed).toMatchObject({ ok: false, order_id: 'draft' });
+    const resumed = await submitReimbursement(client, { ...baseInput(), order_id: 'draft', files: undefined });
+    expect(resumed).toMatchObject({ ok: true, data: { order_id: 'draft' } });
+    expect(uploads).toBe(1);
+    expect(updates).toBe(2);
+  });
+
   it('stops on SCA and lets submitScaOtp replay the blocked PUT', async () => {
     let puts = 0;
+    let initialKey: string | null = null;
     server.use(
       http.post(`${BASE_URL}/employee/orders/reimbursements/:category/files`, () => {
         return HttpResponse.json({ order_id: 'ord_sca' });
@@ -173,12 +199,14 @@ describe('reimbursement flow', () => {
       http.put(`${BASE_URL}/employee/orders/reimbursements/:category/:id`, ({ request }) => {
         puts += 1;
         if (!request.headers.get('x-coverflex-sca-token')) {
+          if (puts === 1) initialKey = request.headers.get('idempotency-key');
           return HttpResponse.json(
             { operation_id: 'op_reimb', otp_channel: 'sms', send_to: '**99' },
             { status: 401, headers: { 'WWW-Authenticate': 'SCA claim=reimbursement' } }
           );
         }
         expect(request.headers.get('x-coverflex-sca-token')).toBe('Bearer sca-ok');
+        expect(request.headers.get('idempotency-key')).toBe(initialKey);
         return HttpResponse.json({ order: { id: 'ord_sca' } });
       }),
       http.post(`${BASE_URL}/employee/sca/authenticate`, async ({ request }) => {
@@ -196,11 +224,16 @@ describe('reimbursement flow', () => {
       sca_required: true,
       action: 'reimbursement',
       operation_id: 'op_reimb',
+      order_id: 'ord_sca',
       otp_channel: 'sms',
     });
+    const resend = await submitReimbursement(client, { ...baseInput(), order_id: 'ord_sca' });
+    expect(resend).toMatchObject({ sca_required: true, operation_id: 'op_reimb' });
     const replayed = await client.submitScaOtp('654321', 'op_reimb');
     expect(replayed).toEqual({ order: { id: 'ord_sca' } });
-    expect(puts).toBe(2);
+    const next = await submitReimbursement(client, { ...baseInput(), order_id: 'ord_sca' });
+    expect(next).toMatchObject({ sca_required: true });
+    expect(puts).toBe(4);
   });
 
   it('cancels with an empty body only after confirm', async () => {

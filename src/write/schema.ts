@@ -7,6 +7,7 @@ export interface BodyPlan {
   mode: BodyMode;
   note: string;
   schema?: z.ZodTypeAny;
+  jsonAlternative?: boolean;
 }
 
 const SIMPLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
@@ -21,6 +22,7 @@ function statusNote(status: WriteSpecEntry['body_status']): string {
 function zodForField(field: SpecField): z.ZodTypeAny {
   const type = field.type || 'string';
   const lower = type.toLowerCase();
+  if (lower === 'string[]') return z.array(z.string());
   const quoted = [...type.matchAll(/'([^']+)'/g)]
     .map((match) => match[1])
     .filter((value) => /^[a-z0-9_-]+$/i.test(value));
@@ -114,9 +116,11 @@ export function planBody(entry: WriteSpecEntry): BodyPlan {
     return { mode: 'none', note };
   }
   if (entry.content_type.includes('multipart')) {
+    const jsonAlternative = entry.content_type.includes('json');
     return {
       mode: 'multipart',
-      note: `${note} Pass text parts in fields and uploads in files.`,
+      jsonAlternative,
+      note: `${note} ${jsonAlternative ? 'Use body for JSON, or ' : 'Pass '}text parts in fields and uploads in files for multipart.`,
     };
   }
   const complex = fields.some((field) => !SIMPLE_NAME.test(field.name));

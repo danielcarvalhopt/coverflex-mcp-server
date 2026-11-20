@@ -53,14 +53,16 @@ describe('live PT fixes', () => {
       })
     );
 
-    const first = await dispatchTool('coverflex_get_employee_pockets', {}, client) as {
+    const [first, second] = await Promise.all([
+      dispatchTool('coverflex_get_employee_pockets', {}, client),
+      dispatchTool('coverflex_get_employee_company', {}, client),
+    ]) as [{
       ok: boolean;
       otp_required?: boolean;
       otp_channel?: string;
       phone_last_digits?: string;
       error: string;
-    };
-    const second = await dispatchTool('coverflex_get_employee_company', {}, client);
+    }, unknown];
 
     expect(first.ok).toBe(false);
     expect(first.otp_required).toBe(true);
@@ -96,10 +98,20 @@ describe('live PT fixes', () => {
     expect(result).toEqual({ ok: true, data: { submitted: true, user_agent_trusted: true } });
     const saved = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
     expect(saved).toEqual({
+      email: 'pt@example.com',
+      baseUrl: BASE_URL,
       token: 'trusted_token',
       refresh_token: 'trusted_refresh',
       user_agent_token: 'ua_000',
     });
+  });
+
+  it('keeps an upstream authentication error body out of tool results', async () => {
+    server.use(http.post(`${BASE_URL}/employee/sessions`, () =>
+      HttpResponse.json({ token: 'unexpected-test-token', error: 'upstream detail' }, { status: 403 })));
+
+    const result = await dispatchTool('coverflex_submit_otp', { otp: '112233' }, client);
+    expect(result).toEqual({ ok: false, status: 403, body: null, error: 'OTP submission failed with status 403' });
   });
 
   it('includes HTTP status and the parsed error body', async () => {
@@ -155,6 +167,8 @@ describe('live PT fixes', () => {
 
   it('renews with the live 200 data.access_token shape and keeps user_agent_token', async () => {
     await fs.writeFile(tokenFilePath, JSON.stringify({
+      email: 'pt@example.com',
+      baseUrl: BASE_URL,
       token: 'stale-access',
       refresh_token: 'stale-refresh',
       user_agent_token: 'ua-90d',
@@ -183,6 +197,8 @@ describe('live PT fixes', () => {
     expect(renewBody).toBe('');
     const saved = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
     expect(saved).toEqual({
+      email: 'pt@example.com',
+      baseUrl: BASE_URL,
       token: 'access-30m',
       refresh_token: 'refresh-7d',
       user_agent_token: 'ua-90d',
@@ -237,6 +253,8 @@ describe('live PT fixes', () => {
 
   it('falls back to a silent trusted-device login when renew fails', async () => {
     await fs.writeFile(tokenFilePath, JSON.stringify({
+      email: 'pt@example.com',
+      baseUrl: BASE_URL,
       token: 'stale',
       refresh_token: 'stale_refresh',
       user_agent_token: 'ua-trusted',
@@ -278,6 +296,8 @@ describe('live PT fixes', () => {
 
   it('reports otp_required once when the trusted-device login returns 202', async () => {
     await fs.writeFile(tokenFilePath, JSON.stringify({
+      email: 'pt@example.com',
+      baseUrl: BASE_URL,
       token: 'stale',
       refresh_token: 'stale_refresh',
       user_agent_token: 'ua-trusted',
@@ -316,6 +336,8 @@ describe('live PT fixes', () => {
 
   it('does not send an SMS login when renew fails and there is no user_agent_token', async () => {
     await fs.writeFile(tokenFilePath, JSON.stringify({
+      email: 'pt@example.com',
+      baseUrl: BASE_URL,
       token: 'stale',
       refresh_token: 'stale_refresh',
     }));
@@ -349,6 +371,8 @@ describe('live PT fixes', () => {
     const expiring = jwt(Math.floor(Date.now() / 1000) + 30);
     const fresh = jwt(Math.floor(Date.now() / 1000) + 30 * 60);
     await fs.writeFile(tokenFilePath, JSON.stringify({
+      email: 'pt@example.com',
+      baseUrl: BASE_URL,
       token: expiring,
       refresh_token: 'refresh-7d',
       user_agent_token: 'ua-90d',
@@ -370,13 +394,54 @@ describe('live PT fixes', () => {
       })
     );
 
-    const result = await dispatchTool('coverflex_get_employee_pockets', {}, client);
-    expect(result).toEqual({ ok: true, data: [{ id: 'meals' }] });
+    const results = await Promise.all([
+      dispatchTool('coverflex_get_employee_pockets', {}, client),
+      dispatchTool('coverflex_get_employee_pockets', {}, client),
+    ]);
+    expect(results).toEqual(Array(2).fill({ ok: true, data: [{ id: 'meals' }] }));
     expect(renews).toBe(1);
     const saved = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
     expect(saved.token).toBe(fresh);
     expect(saved.refresh_token).toBe('refresh-rotated');
     expect(saved.user_agent_token).toBe('ua-90d');
+  });
+
+  it('retries a late 401 with the newer token without renewing it again', async () => {
+    let slowStarted!: () => void;
+    let releaseSlow!: () => void;
+    const started = new Promise<void>((resolve) => { slowStarted = resolve; });
+    const release = new Promise<void>((resolve) => { releaseSlow = resolve; });
+    let renews = 0;
+    server.use(
+      http.post(`${BASE_URL}/employee/sessions`, () => HttpResponse.json({
+        token: 'stale', refresh_token: 'single-use',
+      }, { status: 201 })),
+      http.post(`${BASE_URL}/employee/sessions/renew`, ({ request }) => {
+        renews += 1;
+        expect(request.headers.get('Authorization')).toBe('Bearer single-use');
+        return HttpResponse.json({ token: 'fresh', refresh_token: 'rotated' });
+      }),
+      http.get(`${BASE_URL}/employee/company`, async ({ request }) => {
+        if (request.headers.get('Authorization') === 'Bearer fresh') return HttpResponse.json({ id: 'company' });
+        slowStarted();
+        await release;
+        return HttpResponse.json({ error: 'expired' }, { status: 401 });
+      }),
+      http.get(`${BASE_URL}/employee/pockets`, ({ request }) =>
+        request.headers.get('Authorization') === 'Bearer fresh'
+          ? HttpResponse.json([])
+          : HttpResponse.json({ error: 'expired' }, { status: 401 })),
+    );
+
+    const slow = dispatchTool('coverflex_get_employee_company', {}, client);
+    await started;
+    try {
+      await expect(dispatchTool('coverflex_get_employee_pockets', {}, client)).resolves.toEqual({ ok: true, data: [] });
+    } finally {
+      releaseSlow();
+    }
+    await expect(slow).resolves.toEqual({ ok: true, data: { id: 'company' } });
+    expect(renews).toBe(1);
   });
 
   it('returns the transaction_history SCA claim from movements history', async () => {

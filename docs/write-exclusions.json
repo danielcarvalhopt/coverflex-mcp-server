@@ -1,6 +1,41 @@
 [
   {
     "method": "POST",
+    "path": "/employee/sessions",
+    "reason": "Login and OTP submission are handled internally so session tokens and credentials stay out of tool results."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/sessions/renew",
+    "reason": "Session renewal is handled internally using the stored refresh token."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/sessions/trust-user-agent",
+    "reason": "The login OTP tool trusts the device and saves the token internally."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/sca/authenticate",
+    "reason": "The SCA OTP tool uses the returned token internally to repeat the original request."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/registration",
+    "reason": "Register in Coverflex. This interactive flow can issue session credentials."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/sessions/sso/authenticate",
+    "reason": "Start the interactive SSO flow in Coverflex."
+  },
+  {
+    "method": "POST",
+    "path": "/employee/sessions/sso/authorize",
+    "reason": "Complete SSO in Coverflex. This endpoint can issue session credentials."
+  },
+  {
+    "method": "POST",
     "path": "/employee/cards/:id/sensitive-details",
     "reason": "Card PAN/CVV. The bundle posts a session key and returns card secrets; never expose that to the model."
   },
