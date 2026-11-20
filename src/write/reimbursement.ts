@@ -1,8 +1,8 @@
+import type { WriteClient } from './approval.js';
 import { randomUUID } from 'crypto';
 import {
   CoverflexAPIError,
   CoverflexSCARequiredError,
-  type CoverflexClient,
   type FormFieldPart,
   type FormFilePart,
 } from '../api/client.js';
@@ -140,7 +140,7 @@ function fieldMap(fields: FormFieldPart[]): Record<string, string> {
 }
 
 export async function submitReimbursement(
-  client: CoverflexClient,
+  client: WriteClient,
   input: ReimbursementInput
 ): Promise<ReimbursementResult> {
   let checked: ReturnType<typeof validate>;
@@ -225,11 +225,10 @@ export async function submitReimbursement(
       orderId = uploaded?.order_id;
       if (typeof orderId !== 'string' || !orderId) return { ok: false, error: 'Upload did not return order_id' };
     } catch (error) {
-      if (error instanceof CoverflexSCARequiredError) return scaResult(error);
       if (error instanceof CoverflexAPIError) {
         return apiFailure(error, `Invoice upload failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
       }
-      throw error;
+      return toolFailure(error);
     }
   }
 
@@ -254,6 +253,7 @@ export async function submitReimbursement(
     const updated = await client.call<{ order?: { id?: string } }>({
       method: 'PUT',
       path: `/employee/orders/reimbursements/${encodeURIComponent(input.category)}/${encodeURIComponent(orderId)}`,
+      recoveryOrderId: orderId,
       formFields: putFields,
       formFiles: supportFiles,
       headers: { 'Idempotency-Key': input.idempotency_key || randomUUID() },
@@ -309,7 +309,7 @@ function wait(ms: number): Promise<void> {
  * same call succeeds. Only that 422 is retried, for about 10 seconds.
  */
 export async function cancelReimbursement(
-  client: CoverflexClient,
+  client: WriteClient,
   input: { category: string; id: string; confirm?: boolean | string },
   retryDelaysMs: number[] = CANCEL_RETRY_DELAYS_MS
 ): Promise<ToolSuccess | ToolFailure | ScaRequiredResult | DryRunPreview> {
@@ -330,6 +330,7 @@ export async function cancelReimbursement(
       const data = await client.call({
         method: 'POST',
         path: `/employee/orders/reimbursements/${encodeURIComponent(input.category)}/${encodeURIComponent(input.id)}/cancel`,
+        recoveryOrderId: input.id,
       });
       return { ok: true, data };
     } catch (error) {
@@ -341,13 +342,13 @@ export async function cancelReimbursement(
     }
   }
   if (last instanceof CoverflexAPIError) {
-    return apiFailure(last, `Cancel failed (${last.statusCode}): ${JSON.stringify(last.response)}`);
+    return { ...apiFailure(last, `Cancel failed (${last.statusCode}): ${JSON.stringify(last.response)}`), order_id: input.id };
   }
-  throw last;
+  return { ...toolFailure(last), order_id: input.id };
 }
 
 export async function uploadReimbursementFiles(
-  client: CoverflexClient,
+  client: WriteClient,
   input: { category: string; files?: FileInput[]; confirm?: boolean | string }
 ): Promise<ToolSuccess | ToolFailure | ScaRequiredResult | DryRunPreview> {
   if (!input.category) return { ok: false, error: 'category is required' };
@@ -410,7 +411,7 @@ export interface PutReimbursementInput {
 }
 
 export async function putReimbursement(
-  client: CoverflexClient,
+  client: WriteClient,
   input: PutReimbursementInput
 ): Promise<ReimbursementResult> {
   if (!input.category || !input.id) return { ok: false, error: 'category and id are required' };
@@ -476,6 +477,7 @@ export async function putReimbursement(
     const data = await client.call({
       method: 'PUT',
       path: `/employee/orders/reimbursements/${encodeURIComponent(input.category)}/${encodeURIComponent(input.id)}`,
+      recoveryOrderId: input.id,
       formFields: fields,
       formFiles: support,
       headers: { 'Idempotency-Key': input.idempotency_key || randomUUID() },
@@ -493,8 +495,8 @@ export async function putReimbursement(
       };
     }
     if (error instanceof CoverflexAPIError) {
-      return apiFailure(error, `Reimbursement update failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
+      return { ...apiFailure(error, `Reimbursement update failed (${error.statusCode}): ${JSON.stringify(error.response)}`), order_id: input.id };
     }
-    throw error;
+    return { ...toolFailure(error), order_id: input.id };
   }
 }

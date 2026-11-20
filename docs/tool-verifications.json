@@ -1,0 +1,28 @@
+{
+  "records": [
+    {
+      "market": "PT",
+      "verified_on": "2026-11-20",
+      "evidence": "FINAL_REPORT.md, Portuguese employee live test recorded on this date",
+      "tools": [
+        "coverflex_get_employee_company",
+        "coverflex_get_employee_pockets",
+        "coverflex_get_employee_movements",
+        "coverflex_get_employee_movements_history",
+        "coverflex_get_employee_operations_id",
+        "coverflex_get_v2_employee_operations_id",
+        "coverflex_get_employee_userId",
+        "coverflex_get_employee_orders_reimbursements_category_id",
+        "coverflex_get_v2_employee_cms_query",
+        "coverflex_list_reimbursements",
+        "coverflex_patch_employee_communication_preferences_category",
+        "coverflex_patch_employee_card_lock_id",
+        "coverflex_patch_employee_card_unlock_id",
+        "coverflex_post_employee_orders_reimbursements_category_files",
+        "coverflex_put_employee_orders_reimbursements_category_id",
+        "coverflex_post_employee_orders_reimbursements_category_id_cancel",
+        "coverflex_submit_reimbursement"
+      ]
+    }
+  ]
+}

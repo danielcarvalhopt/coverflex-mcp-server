@@ -1,12 +1,13 @@
 {
   "name": "coverflex-mcp-server",
-  "version": "1.0.0",
+  "version": "2.4.0",
   "description": "MCP server for the Coverflex employee API, with reads on by default and writes behind COVERFLEX_ENABLE_WRITES",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
     "coverflex-mcp-server": "dist/index.js"
   },
+  "files": ["dist", "docs/parsed-endpoints.json", "docs/source/write_spec.json", "docs/write-exclusions.json", "docs/tool-verifications.json"],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
@@ -14,6 +15,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:stdio": "node scripts/smoke-stdio.mjs",
+    "validate": "npm run build && npm run lint && npm test && npm run test:stdio",
+    "validate:live": "node scripts/validate-live.mjs",
     "prepare": "husky && npm run build"
   },
   "keywords": [
@@ -28,12 +32,13 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
+    "@eslint/js": "^9.39.5",
     "@types/node": "^20.17.6",
     "@typescript-eslint/eslint-plugin": "^8.15.0",
     "@typescript-eslint/parser": "^8.15.0",

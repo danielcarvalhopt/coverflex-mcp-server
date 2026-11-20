@@ -1,16 +1,15 @@
 # Coverflex MCP server
 
-TypeScript [MCP](https://modelcontextprotocol.io) server for the Coverflex employee API (`https://menhir-api.coverflex.com/api`). Read tools are on by default. Write tools stay off until you set `COVERFLEX_ENABLE_WRITES=true`.
+TypeScript [MCP](https://modelcontextprotocol.io) server for the Coverflex employee API (`https://menhir-api.coverflex.com/api`). It enables verified read tools for the configured market by default. Writes require an enabled write group and interactive approval.
 
-Paths come from the Coverflex web bundle inventory in `docs/source/`. `COVERAGE.md` is generated from that inventory. A live pass against a PT employee account returned 58 of 116 read tools. `FINAL_REPORT.md` records what that pass confirmed and which paths stayed unverified.
+Paths come from the Coverflex web bundle inventory in `docs/source/`. `COVERAGE.md` describes the full inventory. A historical test against a PT employee account returned 58 of 116 read endpoints. `FINAL_REPORT.md` records that run, and `docs/tool-verifications.json` records the tools for which the repository has individual evidence.
 
 ## Run
 
 Node.js 20 or newer.
 
 ```bash
-npm install
-npm test
+npm ci
 npm run build
 ```
 
@@ -32,6 +31,8 @@ npm run build
 ```
 
 The token file is written with mode `0600` and is bound to the configured email and API URL. Use a separate token file for each account. Existing files without account information trigger a fresh login.
+
+`COVERFLEX_MARKET` defaults to `PT`. Set `COVERFLEX_ENABLE_EXPERIMENTAL=true` to discover and call tools without recorded verification for that market. Call `coverflex_tool_catalog` with an optional `market` to see each tool's verification date, availability and any disabled reason. OTP and catalog tools are available in every market.
 
 ## First login
 
@@ -61,7 +62,9 @@ If renew fails, the client logs in with `{email, password, user_agent_token}`. T
 
 ## Errors and query strings
 
-Failed API calls generally include the HTTP status and the parsed body (`status`, `body`, and the same details in `error`). If a request still returns 401 after a successful refresh, the tool returns the endpoint's error.
+Failures include a stable `code` and a local `request_id`. Common codes are `INVALID_INPUT`, `LOGIN_OTP_REQUIRED`, `SESSION_EXPIRED`, `ACCESS_DENIED`, `API_ERROR`, `TIMEOUT`, `NETWORK_ERROR`, and `WRITE_OUTCOME_UNKNOWN`. Tool logs on stderr contain the request ID, tool name, outcome code and duration. They omit arguments, upstream response bodies, credentials and invoice data.
+
+The default HTTP deadline is 15 seconds, including reading the response body. Configure it with `COVERFLEX_REQUEST_TIMEOUT_MS`. A disconnected or timed-out write, a 408, or a server error can leave its outcome unknown. Check the record before retrying. The error returns the order ID and idempotency key when available. The MCP never automatically repeats uncertain writes.
 
 Login, device trust, and SCA verification return an error status without the upstream body to keep credentials out of tool results.
 
@@ -81,15 +84,15 @@ Read tools are named `coverflex_get_<path>` and call the GET (or still-unconfirm
 
 ## Writes
 
-Set `COVERFLEX_ENABLE_WRITES=true` to register write tools. Without that variable, write tools are absent from `tools/list`.
+Set `COVERFLEX_ENABLE_WRITES=true` and select the comma-separated groups in `COVERFLEX_WRITE_GROUPS`: `reimbursements`, `finance`, `account`, and `benefits`. An empty selection enables no business writes. For example, use `COVERFLEX_WRITE_GROUPS=reimbursements` to enable only the verified reimbursement operations. Experimental writes also require the experimental flag.
 
 Every write tool has `readOnlyHint: false`. Deletes, cancels, opt-outs, and card lock are marked destructive. Money-moving tools (orders, cashouts, donations, investment top-ups, Apple Store purchases, EWA requests, credit withdrawals, pension contributions, welfare fringe top-up) start their description with a warning.
 
-`confirm` must be `true` or the tool returns a dry-run preview of the method, path, fields, and file names. It does not send the request.
+Omit `confirm` or pass `false` for a dry run. Pass `confirm: true` to request interactive approval. The trusted MCP client must support form elicitation and present the exact request for human review. Approval applies only to that request, including its amount, recipient, and attachments. A different request needs fresh approval. A declined, cancelled, or unsupported approval prevents the write. A new reimbursement asks for approval at both upload and submission. Run writes only through an MCP client whose approval UI you trust.
 
 Bodies marked **derived** are validated with zod from the bundle's request builder. **derived_partial** and **unverified** bodies are passed through as a `body` object and the description says the shape is partial or unverified.
 
-For form submissions, use `body` for JSON without attachments. For multipart submissions, pass the serialized form values in `fields.payload` and the attachments in `files`.
+For form submissions, use `body` for a JSON object without attachments. For multipart submissions, pass the JSON-encoded object in `fields.payload` and the attachments in `files`. Tool input schemas are enforced before network access. Movements and reimbursement list pagination accepts positive integers, with a page size of at most 100.
 
 ## SCA
 
@@ -167,15 +170,24 @@ Helpers that already exist as reads: `GET /employee/reimbursements/reimbursable-
 
 `DELETE /employee/payments/methods/:id` and card lock, unlock, activate, and PIN-SMS request are available. Card lock is marked destructive.
 
-## Tests
+## Validation
 
 ```bash
-npm test
-npm run typecheck
-npm run lint
+npm ci
+npm run validate
 ```
 
-HTTP is mocked with MSW. The suite covers login and refresh, the reimbursement multipart sequence, SCA challenge then OTP then replay, dry-run versus confirm, and a check that every non-GET source row is a tool or an exclusion.
+CI runs the build, lint, unit tests, and stdio smoke test on Node 20 and 22. The unit tests mock HTTP with MSW. The stdio test exercises approval, SCA and the full reimbursement lifecycle against a loopback fixture.
+
+When branch protection is available, require `commitlint`, `Validation (Node 20)`, and `Validation (Node 22)` on `master`. If the repository plan does not allow protection for private repositories, verify that those three checks passed on the current PR commit before merging.
+
+Use an interactive terminal and an authorized PT account for the production check:
+
+```bash
+npm run validate:live -- --production-read-only
+```
+
+The runner prompts for credentials and OTPs without echo. It uses a temporary session, checks login and refresh, and reads balances, movements, and reimbursement summaries. It exercises SCA if Coverflex challenges the read. Reimbursement validation in production is a dry run with a synthetic attachment. The runner blocks business writes and device trust and saves only sanitized outcomes under `validation-reports/`. A check that could not be exercised is reported separately and leaves the run incomplete.
 
 ## Commits
 

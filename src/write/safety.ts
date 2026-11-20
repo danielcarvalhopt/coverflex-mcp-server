@@ -111,7 +111,7 @@ export function redactValue(value: unknown): unknown {
 }
 
 export function confirmed(args: Record<string, unknown>): boolean {
-  return args.confirm === true || args.confirm === 'true';
+  return args.confirm === true;
 }
 
 export interface DryRunPreview {
@@ -134,6 +134,6 @@ export function dryRun(preview: Omit<DryRunPreview, 'dry_run' | 'message'>): Dry
     ...preview,
     body: preview.body === undefined ? undefined : redactValue(preview.body),
     fields: preview.fields === undefined ? undefined : redactValue(preview.fields) as Record<string, string>,
-    message: 'Nothing was sent. Pass confirm: true to perform this request.',
+    message: 'Nothing was sent. Pass confirm: true to request interactive approval.',
   };
 }

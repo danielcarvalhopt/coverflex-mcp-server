@@ -1,8 +1,8 @@
+import type { WriteClient } from './approval.js';
 import { randomUUID } from 'crypto';
 import {
   CoverflexAPIError,
   CoverflexSCARequiredError,
-  type CoverflexClient,
   type FormFieldPart,
   type FormFilePart,
 } from '../api/client.js';
@@ -47,7 +47,7 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
 }
 
 async function send(
-  client: CoverflexClient,
+  client: WriteClient,
   entry: WriteSpecEntry,
   path: string,
   args: Record<string, unknown>,
@@ -107,7 +107,7 @@ function reimbursementPutInput(args: Record<string, unknown>): PutReimbursementI
 export async function executeWrite(
   entry: WriteSpecEntry,
   args: Record<string, unknown>,
-  client: CoverflexClient
+  client: WriteClient
 ): Promise<unknown> {
   if (entry.key === 'EMPLOYEE.ORDERS.REIMBURSEMENTS.FILES') {
     return uploadReimbursementFiles(client, {
@@ -157,6 +157,17 @@ export async function executeWrite(
   }
 
   if (plan.mode === 'multipart' && !useJson) {
+    if (plan.jsonAlternative) {
+      const payload = rawFields.payload;
+      if (typeof payload !== 'string' || fileInputs.length === 0) {
+        return { ok: false, error: 'Provide fields.payload with JSON form values and at least one file.' };
+      }
+      try {
+        if (!asRecord(JSON.parse(payload))) return { ok: false, error: 'fields.payload must encode a JSON object.' };
+      } catch {
+        return { ok: false, error: 'fields.payload must encode a JSON object.' };
+      }
+    }
     const formFields: FormFieldPart[] = [];
     for (const [key, value] of Object.entries(rawFields)) {
       if (value === undefined || value === null || value === '') continue;

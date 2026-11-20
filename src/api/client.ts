@@ -17,6 +17,8 @@ export interface CoverflexClientConfig {
   version?: string;
   channel?: string;
   language?: string;
+  timeoutMs?: number;
+  readOnly?: boolean;
 }
 
 export class CoverflexOTPRequiredError extends Error {
@@ -36,16 +38,33 @@ export class CoverflexOTPRequiredError extends Error {
 export class CoverflexAPIError extends Error {
   public statusCode: number;
   public response?: unknown;
+  public code?: string;
 
   constructor(
     message: string,
     statusCode: number,
-    response?: unknown
+    response?: unknown,
+    code?: string
   ) {
     super(message);
     this.name = 'CoverflexAPIError';
     this.statusCode = statusCode;
     this.response = response;
+    this.code = code;
+  }
+}
+
+export class CoverflexTransportError extends Error {
+  constructor(
+    readonly code: 'TIMEOUT' | 'NETWORK_ERROR' | 'WRITE_OUTCOME_UNKNOWN',
+    readonly idempotencyKey?: string,
+    readonly status?: number,
+    readonly orderId?: string,
+  ) {
+    super(code === 'WRITE_OUTCOME_UNKNOWN'
+      ? 'The write outcome is unknown. Check its status before attempting it again.'
+      : code === 'TIMEOUT' ? 'The Coverflex request timed out.' : 'The Coverflex connection failed.');
+    this.name = 'CoverflexTransportError';
   }
 }
 
@@ -91,6 +110,8 @@ export interface OutboundRequest {
   headers?: Record<string, string>;
   query?: Record<string, string | number | boolean | undefined>;
   scaToken?: string;
+  /** Known order to reconcile if a write loses its response. */
+  recoveryOrderId?: string;
   /** Do not attach or store SCA state. Used for the authenticate call itself. */
   skipSca?: boolean;
 }
@@ -121,6 +142,8 @@ export class CoverflexClient {
   private version: string;
   private channel: string;
   private language: string;
+  private readonly timeoutMs: number;
+  private readonly readOnly: boolean;
   private tokens: AuthTokens | null = null;
   private sessionLock = Promise.resolve();
   private sessionRecovery?: Promise<SessionRecovery>;
@@ -145,6 +168,11 @@ export class CoverflexClient {
     this.version = config.version || '1.920.1';
     this.channel = config.channel || 'web';
     this.language = config.language || 'en';
+    this.timeoutMs = config.timeoutMs ?? 15_000;
+    this.readOnly = config.readOnly ?? false;
+    if (!Number.isInteger(this.timeoutMs) || this.timeoutMs < 1 || this.timeoutMs > 120_000) {
+      throw new Error('The request timeout must be an integer from 1 to 120000 ms');
+    }
   }
 
   initialize(): Promise<'success' | 'otp_required'> {
@@ -164,7 +192,8 @@ export class CoverflexClient {
       throw new CoverflexAPIError(
         'session expired, OTP may be required. No new login was started, so no extra SMS was sent. Call coverflex_submit_otp with the latest code.',
         401,
-        null
+        null,
+        'SESSION_EXPIRED'
       );
     }
     await this.loadTokens();
@@ -238,13 +267,12 @@ export class CoverflexClient {
       payload.user_agent_token = this.tokens.user_agent_token;
     }
 
-    const response = await fetch(`${this.baseUrl}/employee/sessions`, {
+    const { response, data: body } = await this.fetchBody(`${this.baseUrl}/employee/sessions`, {
       method: 'POST',
       headers: this.getHeaders(false),
       body: JSON.stringify(payload),
     });
 
-    const body = await this.readBody(response);
     if (response.status === 201) {
       const parsed = this.parseSessionTokens(body);
       if (!parsed) {
@@ -271,11 +299,11 @@ export class CoverflexClient {
     );
   }
 
-  submitOTP(otp: string): Promise<void> {
-    return this.withSessionLock(() => this.verifyLoginOtp(otp));
+  submitOTP(otp: string, trustDevice = true): Promise<void> {
+    return this.withSessionLock(() => this.verifyLoginOtp(otp, trustDevice));
   }
 
-  private async verifyLoginOtp(otp: string): Promise<void> {
+  private async verifyLoginOtp(otp: string, trustDevice: boolean): Promise<void> {
     if (!this.tokens) await this.loadTokens();
     const payload = {
       email: this.email,
@@ -283,13 +311,12 @@ export class CoverflexClient {
       otp,
     };
 
-    const response = await fetch(`${this.baseUrl}/employee/sessions`, {
+    const { response, data: body } = await this.fetchBody(`${this.baseUrl}/employee/sessions`, {
       method: 'POST',
       headers: this.getHeaders(false),
       body: JSON.stringify(payload),
     });
 
-    const body = await this.readBody(response);
     if (response.status === 201) {
       const parsed = this.parseSessionTokens(body);
       if (!parsed) {
@@ -300,7 +327,7 @@ export class CoverflexClient {
       }
       await this.applySession(parsed.token, parsed.refresh_token);
       this.pendingOTP = null;
-      await this.trustUserAgent();
+      if (trustDevice) await this.trustUserAgent();
       return;
     }
 
@@ -311,12 +338,13 @@ export class CoverflexClient {
   }
 
   async trustUserAgent(): Promise<void> {
+    if (this.readOnly) throw new CoverflexAPIError('Device trust is disabled in read-only validation.', 403, undefined, 'WRITE_DISABLED');
     const session = this.tokens;
     if (!session?.token) {
       throw new Error('Not authenticated. Call login() first.');
     }
 
-    const response = await fetch(
+    const { response, data: body } = await this.fetchBody(
       `${this.baseUrl}/employee/sessions/trust-user-agent`,
       {
         method: 'POST',
@@ -325,7 +353,6 @@ export class CoverflexClient {
       }
     );
 
-    const body = await this.readBody(response);
     if (response.status === 201) {
       const data = body as Partial<TrustUserAgentResponse> | null;
       if (typeof data?.user_agent_token !== 'string' || !data.user_agent_token) {
@@ -360,7 +387,7 @@ export class CoverflexClient {
    */
   private async tryRenew(): Promise<boolean> {
     if (!this.tokens?.refresh_token) return false;
-    const response = await fetch(`${this.baseUrl}/employee/sessions/renew`, {
+    const { response, data: body } = await this.fetchBody(`${this.baseUrl}/employee/sessions/renew`, {
       method: 'POST',
       headers: {
         ...this.getHeaders(false),
@@ -368,12 +395,16 @@ export class CoverflexClient {
       },
       body: null,
     });
-    const body = await this.readBody(response);
     if (response.status < 200 || response.status >= 300) return false;
     const parsed = this.parseSessionTokens(body);
     if (!parsed) return false;
     await this.applySession(parsed.token, parsed.refresh_token);
     return true;
+  }
+
+  /** Explicit session check for the operator's live validation runner. */
+  renewSession(): Promise<boolean> {
+    return this.withSessionLock(() => this.tryRenew());
   }
 
   /**
@@ -451,6 +482,11 @@ export class CoverflexClient {
    * submitScaOtp() verifies the code and replays that request.
    */
   async call<T>(spec: OutboundRequest, retried = false): Promise<T> {
+    const writesData = !['GET', 'HEAD', 'OPTIONS'].includes(spec.method) &&
+      !(spec.skipSca && spec.method === 'POST' && spec.path === '/employee/sca/authenticate');
+    if (this.readOnly && writesData) {
+      throw new CoverflexAPIError('Business writes are disabled in read-only validation.', 403, undefined, 'WRITE_DISABLED');
+    }
     const auth = await this.initialize();
     if (auth === 'otp_required' || !this.tokens?.token) throw this.otpError();
 
@@ -462,8 +498,7 @@ export class CoverflexClient {
     }
 
     const requestTokens = this.tokens;
-    const response = await this.executeFetch(spec);
-    const data = await this.readBody(response);
+    const { response, data } = await this.executeFetch(spec, writesData);
     const sca = this.detectSca(response, data, spec.skipSca);
     if (sca) {
       throw this.rememberSca(spec, sca);
@@ -479,7 +514,8 @@ export class CoverflexClient {
       throw new CoverflexAPIError(
         `session expired, OTP may be required. Request failed: ${spec.method} ${spec.path} (401)${rendered}`,
         401,
-        data
+        data,
+        'SESSION_EXPIRED'
       );
     }
 
@@ -552,7 +588,7 @@ export class CoverflexClient {
     return this.call<T>({ method: 'GET', path, query });
   }
 
-  private async executeFetch(spec: OutboundRequest): Promise<Response> {
+  private async executeFetch(spec: OutboundRequest, writesData: boolean): Promise<{ response: Response; data: unknown }> {
     const url = new URL(`${this.baseUrl}${spec.path}`);
     if (spec.query) {
       for (const [key, value] of Object.entries(spec.query)) {
@@ -589,7 +625,33 @@ export class CoverflexClient {
     } else if (spec.jsonBody !== undefined) {
       init.body = JSON.stringify(spec.jsonBody);
     }
-    return fetch(url, init);
+    return this.fetchBody(url, init, writesData ? { orderId: spec.recoveryOrderId } : undefined);
+  }
+
+  private async fetchBody(
+    url: string | URL,
+    init: RequestInit,
+    write?: { orderId?: string },
+  ): Promise<{ response: Response; data: unknown }> {
+    const signal = AbortSignal.timeout(this.timeoutMs);
+    const idempotencyKey = new Headers(init.headers).get('Idempotency-Key') ?? undefined;
+    let response: Response;
+    let data: unknown;
+    try {
+      response = await fetch(url, { ...init, signal });
+      data = await this.readBody(response);
+    } catch {
+      throw new CoverflexTransportError(
+        write ? 'WRITE_OUTCOME_UNKNOWN' : signal.aborted ? 'TIMEOUT' : 'NETWORK_ERROR',
+        idempotencyKey,
+        undefined,
+        write?.orderId,
+      );
+    }
+    if (write && (response.status === 408 || response.status >= 500)) {
+      throw new CoverflexTransportError('WRITE_OUTCOME_UNKNOWN', idempotencyKey, response.status, write.orderId);
+    }
+    return { response, data };
   }
 
   private buildFormData(spec: OutboundRequest): FormData {
