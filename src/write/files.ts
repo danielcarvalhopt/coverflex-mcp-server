@@ -1,8 +1,14 @@
-import { promises as fs } from 'fs';
-import { basename } from 'path';
+import { constants, promises as fs } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import type { FormFilePart } from '../api/client.js';
 
 const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_REQUEST_BYTES = 20 * 1024 * 1024;
+export const MAX_REQUEST_FILES = 8;
+
+export function uploadBudget() {
+  return { remainingBytes: MAX_REQUEST_BYTES, remainingFiles: MAX_REQUEST_FILES };
+}
 
 const EXTENSION_TYPES: Record<string, string> = {
   '.pdf': 'application/pdf',
@@ -120,54 +126,103 @@ function typeForName(filename: string, explicit?: string): string {
   return guessed;
 }
 
-function assertSize(bytes: number, filename: string): void {
-  if (bytes <= 0) throw new InputError(`${filename} is empty`);
+function assertSize(bytes: number, budget: ReturnType<typeof uploadBudget>): void {
+  if (bytes <= 0) throw new InputError('Attachment is empty');
   if (bytes > MAX_BYTES) {
-    throw new InputError(`${filename} is ${bytes} bytes. The limit checked locally is 10MB.`);
+    throw new InputError('The attachment exceeds the 10 MiB per-file limit');
+  }
+  if (bytes > budget.remainingBytes) throw new InputError('Attachments exceed the 20 MiB request limit');
+}
+
+async function readAttachment(path: string, budget: ReturnType<typeof uploadBudget>): Promise<Buffer> {
+  const configured = process.env.COVERFLEX_UPLOAD_DIR;
+  if (!configured) throw new InputError('Local file upload is disabled. Set COVERFLEX_UPLOAD_DIR or use base64.');
+  if (!constants.O_NOFOLLOW) throw new InputError('Safe local file upload is not supported on this platform. Use base64.');
+  const root = resolve(configured);
+  const candidate = resolve(root, path);
+  if (dirname(candidate) !== root) {
+    throw new InputError('An attachment must be a file directly inside COVERFLEX_UPLOAD_DIR');
+  }
+  let file;
+  try {
+    const directory = await fs.realpath(root);
+    file = await fs.open(join(directory, basename(candidate)), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  } catch {
+    throw new InputError('Attachment not found or access denied. Symbolic links are not allowed.');
+  }
+  try {
+    const info = await file.stat();
+    if (!info.isFile() || info.nlink !== 1) throw new InputError('Attachments must be regular files without hard links');
+    assertSize(info.size, budget);
+
+    // Read from the descriptor checked above. Bound the read even if the file grows.
+    const bytes = Buffer.allocUnsafe(info.size + 1);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const { bytesRead } = await file.read(bytes, offset, bytes.length - offset);
+      if (!bytesRead) break;
+      offset += bytesRead;
+    }
+    const after = await file.stat();
+    if (offset !== info.size || after.mtimeMs !== info.mtimeMs || after.ctimeMs !== info.ctimeMs) {
+      throw new InputError('The attachment changed while it was being read. Retry with a stable copy.');
+    }
+    return bytes.subarray(0, offset);
+  } finally {
+    await file.close();
   }
 }
 
-export async function loadFile(input: FileInput, fallbackField: string): Promise<FormFilePart> {
+export async function loadFile(
+  input: FileInput,
+  fallbackField: string,
+  budget = uploadBudget(),
+): Promise<FormFilePart> {
   if (!input.path && !input.base64) {
     throw new InputError('Each file needs a local path or base64 contents');
   }
   if (input.path && input.base64) {
     throw new InputError('Pass a file path or base64 contents, not both');
   }
+  if (budget.remainingFiles <= 0) throw new InputError('At most 8 attachments can be used per request');
 
   let data: Buffer;
   let filename: string;
   if (input.path) {
-    let stat;
-    try {
-      stat = await fs.stat(input.path);
-    } catch {
-      throw new InputError(`File not found: ${input.path}`);
-    }
-    if (!stat.isFile()) throw new InputError(`Not a file: ${input.path}`);
-    assertSize(stat.size, input.path);
-    data = await fs.readFile(input.path);
+    data = await readAttachment(input.path, budget);
     filename = input.filename || basename(input.path);
   } else {
     const cleaned = input.base64!.replace(/^data:[^;]+;base64,/, '');
+    const length = cleaned.length - (cleaned.endsWith('==') ? 2 : cleaned.endsWith('=') ? 1 : 0);
+    assertSize(Math.floor(length * 6 / 8), budget);
+    if (length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(cleaned) ||
+        (length < cleaned.length && cleaned.length % 4 !== 0)) {
+      throw new InputError('Attachment must contain valid base64');
+    }
     data = Buffer.from(cleaned, 'base64');
-    if (data.length === 0) throw new InputError('base64 file decoded to empty contents');
     filename = input.filename || 'upload.bin';
-    assertSize(data.length, filename);
   }
 
+  const contentType = typeForName(filename, input.content_type);
+  budget.remainingBytes -= data.length;
+  budget.remainingFiles -= 1;
   return {
     name: input.field || fallbackField,
     filename,
-    contentType: typeForName(filename, input.content_type),
+    contentType,
     data,
   };
 }
 
-export async function loadFiles(inputs: FileInput[] | undefined, fallbackField: string): Promise<FormFilePart[]> {
+export async function loadFiles(
+  inputs: FileInput[] | undefined,
+  fallbackField: string,
+  budget = uploadBudget(),
+): Promise<FormFilePart[]> {
+  if ((inputs?.length ?? 0) > budget.remainingFiles) throw new InputError('At most 8 attachments can be used per request');
   const files: FormFilePart[] = [];
   for (const input of inputs ?? []) {
-    files.push(await loadFile(input, fallbackField));
+    files.push(await loadFile(input, fallbackField, budget));
   }
   return files;
 }

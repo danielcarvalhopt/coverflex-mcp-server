@@ -166,4 +166,15 @@ describe('tool policy and write outcomes', () => {
     expect(send).not.toHaveBeenCalled();
     expect(trust).not.toHaveBeenCalled();
   });
+
+  it('accepts a login OTP in read-only mode without trusting the device', async () => {
+    const live = new CoverflexClient({ ...options, tokenFilePath, readOnly: true });
+    const trust = vi.fn(() => HttpResponse.json({ token: 'unexpected' }));
+    server.use(http.post(`${api}/employee/sessions/trust-user-agent`, trust));
+
+    await expect(dispatchTool('coverflex_submit_otp', { otp: '123456' }, live))
+      .resolves.toEqual({ ok: true, data: { submitted: true, user_agent_trusted: false } });
+    expect(live.isAuthenticated()).toBe(true);
+    expect(trust).not.toHaveBeenCalled();
+  });
 });

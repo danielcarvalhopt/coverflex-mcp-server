@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/
+!src/**
+!docs/
+!docs/parsed-endpoints.json
+!docs/write-exclusions.json
+!docs/tool-verifications.json
+!docs/source/
+!docs/source/write_spec.json
+!sandbox/
+!sandbox/worker.mjs
+!sandbox/gateway.mjs
+!scripts/
+!scripts/validate-live.mjs

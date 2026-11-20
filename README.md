@@ -6,31 +6,33 @@ Paths come from the Coverflex web bundle inventory in `docs/source/`. `COVERAGE.
 
 ## Run
 
-Node.js 20 or newer.
+Use Node 22.12+ or 24 LTS for development. For macOS with production credentials, use the local Docker sandbox in read-only mode.
 
 ```bash
 npm ci
-npm run build
+docker build -f sandbox/Dockerfile -t coverflex-mcp:local \
+  --build-arg COVERFLEX_BUILD_REVISION="$(git rev-parse HEAD)" .
 ```
+
+In macOS Keychain Access, create a password item named `coverflex-mcp` whose account is your Coverflex email. Use that same email in the MCP configuration. The launcher reads the password from Keychain and sends it over a private stdin prelude, before forwarding MCP messages.
 
 ```json
 {
   "mcpServers": {
     "coverflex": {
-      "command": "node",
-      "args": ["/absolute/path/to/dist/index.js"],
+      "command": "/bin/bash",
+      "args": ["/absolute/path/to/sandbox/run-mac.sh"],
       "env": {
-        "COVERFLEX_EMAIL": "you@example.com",
-        "COVERFLEX_PASSWORD": "your-password",
-        "COVERFLEX_TOKEN_FILE": "/absolute/path/.coverflex-tokens.json",
-        "COVERFLEX_ENABLE_WRITES": "false"
+        "COVERFLEX_EMAIL": "you@example.com"
       }
     }
   }
 }
 ```
 
-The token file is written with mode `0600` and is bound to the configured email and API URL. Use a separate token file for each account. Existing files without account information trigger a fresh login.
+The worker runs without privileges or a network interface other than loopback. It connects over a Unix socket to a relay limited to `menhir-api.coverflex.com:443`. TLS is verified by the worker. Neither container publishes a port. The worker's filesystem is read-only apart from its own Docker session volume. Docker logging is disabled for those containers. The Docker daemon and the reviewed application image are trusted. The application enforces read-only requests at the API boundary, so use production credentials only with a reviewed image.
+
+The token file is written with mode `0600` and is bound to the configured email and API URL. The launcher uses a separate Docker volume per account. For development with fixtures, build with `npm run build` and launch `node dist/index.js` or use the automated stdio test.
 
 `COVERFLEX_MARKET` defaults to `PT`. Set `COVERFLEX_ENABLE_EXPERIMENTAL=true` to discover and call tools without recorded verification for that market. Call `coverflex_tool_catalog` with an optional `market` to see each tool's verification date, availability and any disabled reason. OTP and catalog tools are available in every market.
 
@@ -50,7 +52,7 @@ Login is `POST /employee/sessions`. A 201 returns `{ "token", "refresh_token" }`
 
 Call `coverflex_submit_otp` with `{ "otp": "123456" }`. It sends immediately: there is no confirm flag and no dry-run. That posts `{ "email", "password", "otp" }` directly. It does not start another login, so it does not send a second SMS. The SMS can arrive late, and the code expires. Each new login request invalidates the previous code, so do not retry the original tool while you are waiting for the SMS. This process sends at most one login that can trigger an SMS. A trusted-device login that returns 201 does not count.
 
-A successful OTP is followed by `POST /employee/sessions/trust-user-agent`. The live 201 body is `{ "token", "refresh_token", "user_agent_token" }`. All three are saved. Later logins send `user_agent_token` and, on a trusted device, return 201 with no SMS.
+In the read-only profile, a successful OTP opens a session and leaves device trust disabled. Where device trust is explicitly enabled, the 201 body of `POST /employee/sessions/trust-user-agent` provides the device token for subsequent logins.
 
 ## Session lifetime
 
@@ -84,7 +86,7 @@ Read tools are named `coverflex_get_<path>` and call the GET (or still-unconfirm
 
 ## Writes
 
-Set `COVERFLEX_ENABLE_WRITES=true` and select the comma-separated groups in `COVERFLEX_WRITE_GROUPS`: `reimbursements`, `finance`, `account`, and `benefits`. An empty selection enables no business writes. For example, use `COVERFLEX_WRITE_GROUPS=reimbursements` to enable only the verified reimbursement operations. Experimental writes also require the experimental flag.
+The production launcher enforces read-only mode. In simulated validation or an explicitly approved write environment, set `COVERFLEX_ENABLE_WRITES=true` and select the comma-separated groups in `COVERFLEX_WRITE_GROUPS`: `reimbursements`, `finance`, `account`, and `benefits`. An empty selection enables no business writes. Experimental writes also require the experimental flag.
 
 Every write tool has `readOnlyHint: false`. Deletes, cancels, opt-outs, and card lock are marked destructive. Money-moving tools (orders, cashouts, donations, investment top-ups, Apple Store purchases, EWA requests, credit withdrawals, pension contributions, welfare fringe top-up) start their description with a warning.
 
@@ -135,7 +137,7 @@ If Coverflex reports a pending code that the server cannot match to the original
 
 Invoice numbers may include letters, digits, spaces, `-`, `/`, and `.` (`FT-DRY-1`, `FT 2026/123`, `INV-0001`). A character outside that set does not block the dry-run; the preview comes back with a warning. `confirm: true` will not send it.
 
-Pass invoice files as `{ "path": "/path/to/invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. `content_type` may be a short name (`pdf`, `jpeg`, `png`, `heic`, `webp`) or a MIME type (`application/pdf`, `image/jpeg`, …). When it is omitted, the extension is used. `amount_euros` is converted to cents (`10.50` becomes `1050`). The tool checks that the date is not in the future, the amount is positive, and each file exists and is a pdf, jpeg, png, heic, or webp of at most 10MB.
+Pass invoice files as `{ "path": "invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. Set `COVERFLEX_UPLOAD_DIR` to a dedicated staging directory before using paths. The launcher mounts it read-only and the tool opens only regular files directly inside it. Symlinks and hard links are rejected. The limit is 10 MiB per file and 20 MiB across at most eight attachments, including support files. `content_type` accepts PDF, JPEG, PNG, HEIC and WebP names or MIME types and defaults to the type inferred from the extension.
 
 The order's `product.rules` (`receipt_tax_number` / `receipt_tax_number_type`, for example `"company"` for technology) says whose NIF the invoice must carry. The web form includes `vat_amount` only when `product.vatReimbursementEnabled`. A successful submit leaves the order at `pending_transfer`. Cancel immediately returns `422` `invalid sub status` while the order is still `pending_transfer`. The cancel tool retries only that 422 for about 10 seconds (500ms, then 1s, 2s, and 4s). The same call succeeds once the order is `pending_approval`, and the status becomes `cancelled`. Any other error is returned on the first response.
 
@@ -177,17 +179,19 @@ npm ci
 npm run validate
 ```
 
-CI runs the build, lint, unit tests, and stdio smoke test on Node 20 and 22. The unit tests mock HTTP with MSW. The stdio test exercises approval, SCA and the full reimbursement lifecycle against a loopback fixture.
+CI runs the build, lint, unit tests, and stdio smoke test on Node 22 and 24. The Node 24 job also audits the lockfile and runs the Docker isolation test. Docker integration uses a local TLS fixture and checks the file mounts, network policy, certificate verification and startup. The stdio smoke test exercises approval, SCA and the full reimbursement lifecycle against a loopback fixture.
 
-When branch protection is available, require `commitlint`, `Validation (Node 20)`, and `Validation (Node 22)` on `master`. If the repository plan does not allow protection for private repositories, verify that those three checks passed on the current PR commit before merging.
+Require `commitlint`, `Validation (Node 22)`, and `Validation (Node 24)` on `master`, including for administrators. The private repository needs a GitHub plan with branch protection before this merge requirement can be enforced.
 
-Use an interactive terminal and an authorized PT account for the production check:
+Build the sandbox image from the clean candidate commit as shown above. Use an interactive terminal with `COVERFLEX_EMAIL` set to an authorized PT account for the production check:
 
 ```bash
 npm run validate:final
 ```
 
-This runs the automated checks before starting the live stage. Use `npm run validate:live -- --production-read-only` to rerun just the live stage. The runner prompts for credentials and OTPs without echo. It uses a temporary session, checks login and refresh, and reads balances, movements, and reimbursement summaries. It exercises SCA if Coverflex challenges the read. Reimbursement validation in production is a dry run with a synthetic attachment. The runner blocks business writes and device trust and saves only sanitized outcomes and the Git revision under `validation-reports/`. A check that could not be exercised is reported separately and leaves the run incomplete.
+This runs the automated checks, audit and isolation test before the live stage. Use `npm run validate:live` to rerun just the live stage. The sandbox prompts for the password and OTPs without echo, uses an isolated temporary session, checks login and refresh, and reads balances, movements, and reimbursements. It exercises SCA if Coverflex challenges the read. The reimbursement preview uses a synthetic attachment. Business writes and device trust are blocked. The launcher exports only sanitized outcomes and the Git revision under `validation-reports/`. A check that could not be exercised is reported separately and leaves the run incomplete.
+
+If a session may be compromised, stop the launcher, revoke the affected session through Coverflex or its support channel, and review diagnostics by request ID without copying credentials or attachments. Restart only after remediation, in read-only mode from a reviewed image. Check the order status in Coverflex before retrying any write with an uncertain outcome.
 
 ## Commits
 

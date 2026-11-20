@@ -15,6 +15,7 @@ import {
   eurosToCents,
   invoiceNumberWarning,
   loadFiles,
+  uploadBudget,
   type FileInput,
 } from './files.js';
 import { confirmed, dryRun, type DryRunPreview } from './safety.js';
@@ -172,8 +173,9 @@ export async function submitReimbursement(
   let invoiceFiles: FormFilePart[] = [];
   let supportFiles: FormFilePart[] = [];
   try {
-    if (!input.order_id) invoiceFiles = await loadFiles(input.files, 'files[]');
-    supportFiles = await loadFiles(input.support_files, 'support_files[]');
+    const budget = uploadBudget();
+    if (!input.order_id) invoiceFiles = await loadFiles(input.files, 'files[]', budget);
+    supportFiles = await loadFiles(input.support_files, 'support_files[]', budget);
   } catch (error) {
     if (error instanceof InputError) return { ok: false, error: error.message };
     throw error;

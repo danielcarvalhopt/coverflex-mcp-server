@@ -2,6 +2,8 @@ import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import { dirname, join } from 'path';
 import { isDeepStrictEqual } from 'util';
+import type { Dispatcher } from 'undici';
+import { COVERFLEX_API_URL } from './origin.js';
 import type {
   AuthTokens,
   LoginResponse202,
@@ -19,6 +21,7 @@ export interface CoverflexClientConfig {
   language?: string;
   timeoutMs?: number;
   readOnly?: boolean;
+  dispatcher?: Dispatcher;
 }
 
 export class CoverflexOTPRequiredError extends Error {
@@ -144,6 +147,7 @@ export class CoverflexClient {
   private language: string;
   private readonly timeoutMs: number;
   private readonly readOnly: boolean;
+  private readonly dispatcher?: Dispatcher;
   private tokens: AuthTokens | null = null;
   private sessionLock = Promise.resolve();
   private sessionRecovery?: Promise<SessionRecovery>;
@@ -164,12 +168,13 @@ export class CoverflexClient {
     this.email = config.email;
     this.password = config.password;
     this.tokenFilePath = config.tokenFilePath || '.coverflex-tokens.json';
-    this.baseUrl = config.baseUrl || 'https://menhir-api.coverflex.com/api';
+    this.baseUrl = config.baseUrl || COVERFLEX_API_URL;
     this.version = config.version || '1.920.1';
     this.channel = config.channel || 'web';
     this.language = config.language || 'en';
     this.timeoutMs = config.timeoutMs ?? 15_000;
     this.readOnly = config.readOnly ?? false;
+    this.dispatcher = config.dispatcher;
     if (!Number.isInteger(this.timeoutMs) || this.timeoutMs < 1 || this.timeoutMs > 120_000) {
       throw new Error('The request timeout must be an integer from 1 to 120000 ms');
     }
@@ -299,11 +304,11 @@ export class CoverflexClient {
     );
   }
 
-  submitOTP(otp: string, trustDevice = true): Promise<void> {
+  submitOTP(otp: string, trustDevice = !this.readOnly): Promise<boolean> {
     return this.withSessionLock(() => this.verifyLoginOtp(otp, trustDevice));
   }
 
-  private async verifyLoginOtp(otp: string, trustDevice: boolean): Promise<void> {
+  private async verifyLoginOtp(otp: string, trustDevice: boolean): Promise<boolean> {
     if (!this.tokens) await this.loadTokens();
     const payload = {
       email: this.email,
@@ -328,7 +333,7 @@ export class CoverflexClient {
       await this.applySession(parsed.token, parsed.refresh_token);
       this.pendingOTP = null;
       if (trustDevice) await this.trustUserAgent();
-      return;
+      return trustDevice;
     }
 
     throw new CoverflexAPIError(
@@ -639,7 +644,10 @@ export class CoverflexClient {
     let data: unknown;
     try {
       // A redirect can resend an approved request or its credentials to another URL.
-      response = await fetch(url, { ...init, signal, redirect: 'error' });
+      const request: RequestInit = { ...init, signal, redirect: 'error' };
+      // Node's bundled undici and the standalone package use distinct types for the same dispatcher protocol.
+      if (this.dispatcher) request.dispatcher = this.dispatcher as unknown as RequestInit['dispatcher'];
+      response = await fetch(url, request);
       data = await this.readBody(response);
     } catch {
       throw new CoverflexTransportError(

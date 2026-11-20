@@ -1,16 +1,15 @@
-import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
-import { fileURLToPath } from 'node:url';
 import { CoverflexClient } from '../dist/api/client.js';
+import { coverflexDispatcher } from '../dist/api/gateway.js';
 import { dispatchTool } from '../dist/write/registry.js';
 import { toolFailure } from '../dist/write/results.js';
 
 const checks = [];
-const root = fileURLToPath(new URL('../', import.meta.url));
+const { COVERFLEX_PROXY_SOCKET: proxySocket, COVERFLEX_BUILD_REVISION: revision, COVERFLEX_LIVE_REPORT_DIR: reportDir } = process.env;
 
 async function hiddenInput(label) {
   if (!process.stdin.isTTY) throw new Error('INTERACTIVE_TERMINAL_REQUIRED');
@@ -42,9 +41,11 @@ async function check(name, task) {
 
 async function validate(email, password) {
   const sessionDir = await mkdtemp(join(tmpdir(), 'coverflex-live-'));
+  const dispatcher = coverflexDispatcher(proxySocket);
   try {
     const client = new CoverflexClient({
       email, password, readOnly: true, tokenFilePath: join(sessionDir, 'session-tokens.json'),
+      dispatcher,
     });
     const readPolicy = { market: 'PT', experimental: false, writeGroups: new Set() };
     const run = (name, args = {}) => dispatchTool(name, args, client, false, { policy: readPolicy });
@@ -93,12 +94,16 @@ async function validate(email, password) {
     });
     record('reimbursement_preview', preview.dry_run === true, preview.dry_run ? undefined : preview.code);
   } finally {
-    await rm(sessionDir, { recursive: true, force: true });
+    try {
+      await dispatcher.close();
+    } finally {
+      await rm(sessionDir, { recursive: true, force: true });
+    }
   }
 }
 
-if (!process.argv.includes('--production-read-only')) {
-  process.stderr.write('Usage: npm run validate:live -- --production-read-only\n');
+if (!process.argv.includes('--production-read-only') || !proxySocket || !/^[a-f0-9]{40}$/.test(revision ?? '') || !reportDir) {
+  process.stderr.write('Use npm run validate:live to run production validation through the sandbox.\n');
   process.exitCode = 2;
 } else if (!process.stdin.isTTY) {
   process.stderr.write('Run live validation in an interactive terminal. Do not paste credentials into chat.\n');
@@ -110,14 +115,13 @@ if (!process.argv.includes('--production-read-only')) {
     process.stderr.write('Coverflex credentials are required. No request was sent.\n');
     process.exitCode = 2;
   } else {
-    const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
     try {
       await validate(email, password);
     } catch {
       record('runner', false, 'VALIDATION_FAILED');
     }
     const time = new Date().toISOString();
-    const dir = join(root, 'validation-reports');
+    const dir = reportDir;
     const path = join(dir, `PT-${time.replace(/[:.]/g, '-')}.json`);
     await mkdir(dir, { recursive: true, mode: 0o700 });
     await writeFile(path, JSON.stringify({ market: 'PT', environment: 'production-read-only', revision, time, checks }, null, 2) + '\n', {

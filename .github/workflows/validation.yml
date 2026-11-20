@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [20, 22, 24]
+        node: [22, 24]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -25,3 +25,9 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run validate
+      - if: matrix.node == 24
+        run: npm run audit
+      - if: matrix.node == 24
+        run: docker build -f sandbox/Dockerfile -t coverflex-mcp:local --build-arg COVERFLEX_BUILD_REVISION="$GITHUB_SHA" .
+      - if: matrix.node == 24
+        run: npm run test:sandbox

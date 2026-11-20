@@ -568,8 +568,8 @@ export async function dispatchTool(
     const otp = args.otp;
     if (typeof otp !== 'string' || otp.length === 0) return { ok: false, error: 'otp is required' };
     try {
-      await client.submitOTP(otp);
-      return { ok: true, data: { submitted: true, user_agent_trusted: true } };
+      const trusted = await client.submitOTP(otp);
+      return { ok: true, data: { submitted: true, user_agent_trusted: trusted } };
     } catch (error) {
       return toolFailure(error);
     }
