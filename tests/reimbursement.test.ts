@@ -126,7 +126,15 @@ describe('reimbursement flow', () => {
     );
 
     const result = await submitReimbursement(client, baseInput());
-    expect(result).toEqual({ ok: true, data: { order_id: 'ord_77', category: 'health-wellbeing' } });
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        order_id: 'ord_77',
+        category: 'health-wellbeing',
+        submitted: { invoice_number: 'FT 2024/1', vat_amount: null },
+        order: { id: 'ord_77' },
+      },
+    });
     expect(putKey).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
@@ -285,6 +293,101 @@ describe('reimbursement flow', () => {
     expect((refused as { error: string }).error).toMatch(/invoice_number/);
   });
 
+  it('puts invoice_number and vat cents on the PUT, not on the files upload', async () => {
+    server.use(
+      http.post(`${BASE_URL}/employee/orders/reimbursements/:category/files`, async ({ request }) => {
+        const form = await request.formData();
+        expect([...form.keys()]).toEqual(['files[]']);
+        expect(form.get('invoice_number')).toBeNull();
+        expect(form.get('vat_amount[amount]')).toBeNull();
+        expect(form.get('vat_euros')).toBeNull();
+        return HttpResponse.json({ order_id: 'ord_live' });
+      }),
+      http.put(`${BASE_URL}/employee/orders/reimbursements/:category/:id`, async ({ request }) => {
+        const form = await request.formData();
+        expect(form.get('invoice_number')).toBe('INV-0001');
+        expect(form.get('vat_amount[amount]')).toBe('123');
+        expect(form.get('vat_amount[currency]')).toBe('EUR');
+        expect(form.get('vat_euros')).toBeNull();
+        expect(form.get('amount[amount]')).toBe('1050');
+        expect(form.get('amount[currency]')).toBe('EUR');
+        return HttpResponse.json({ order: { id: 'ord_live', invoice_number: 'INV-0001' } });
+      })
+    );
+
+    const result = await submitReimbursement(client, {
+      ...baseInput(),
+      invoice_number: 'INV-0001',
+      vat_euros: 1.23,
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        order_id: 'ord_live',
+        submitted: {
+          invoice_number: 'INV-0001',
+          vat_amount: { amount: 123, currency: 'EUR' },
+        },
+      },
+    });
+  });
+
+  it('requires education_level only for it-education', async () => {
+    const italy = await submitReimbursement(client, {
+      ...baseInput(),
+      category: 'it-education',
+      confirm: false,
+    });
+    expect(italy).toMatchObject({ ok: false });
+    expect((italy as { error: string }).error).toMatch(/only for the slug it-education/);
+    expect((italy as { error: string }).error).toMatch(/education-training/);
+
+    for (const category of ['education-training', 'education']) {
+      const result = await submitReimbursement(client, {
+        ...baseInput(),
+        category,
+        confirm: false,
+      });
+      expect(result).toMatchObject({ dry_run: true });
+      expect((result as { fields: Record<string, string> }).fields.education_level).toBeUndefined();
+    }
+  });
+
+  it('retries cancel on 422 invalid sub status and does not retry other 422s', async () => {
+    let invalid = 0;
+    server.use(
+      http.post(`${BASE_URL}/employee/orders/reimbursements/:category/:id/cancel`, () => {
+        invalid += 1;
+        if (invalid < 3) {
+          return HttpResponse.json({ error: 'invalid sub status' }, { status: 422 });
+        }
+        return HttpResponse.json({ status: 'cancelled' });
+      })
+    );
+    const retried = await cancelReimbursement(client, {
+      category: 'technology',
+      id: 'ord_soon',
+      confirm: true,
+    }, [0, 0, 0]);
+    expect(invalid).toBe(3);
+    expect(retried).toEqual({ ok: true, data: { status: 'cancelled' } });
+
+    let other = 0;
+    server.use(
+      http.post(`${BASE_URL}/employee/orders/reimbursements/:category/:id/cancel`, () => {
+        other += 1;
+        return HttpResponse.json({ error: 'amount missing' }, { status: 422 });
+      })
+    );
+    const once = await cancelReimbursement(client, {
+      category: 'technology',
+      id: 'ord_other',
+      confirm: true,
+    }, [0, 0, 0]);
+    expect(other).toBe(1);
+    expect(once).toMatchObject({ ok: false, status: 422 });
+  });
+
   it('documents the invoice NIF rule and the pending_transfer / cancelled statuses', () => {
     const tools = buildToolDefinitions(true);
     const submit = tools.find((tool) => tool.name === 'coverflex_submit_reimbursement');
@@ -297,6 +400,12 @@ describe('reimbursement flow', () => {
       expect(tool?.description).toMatch(/technology/);
       expect(tool?.description).toMatch(/pending_transfer/);
       expect(tool?.description).toMatch(/cancelled/);
+      expect(tool?.description).toMatch(/it-education/);
+      expect(tool?.description).toMatch(/education-training/);
     }
+    const cancel = tools.find((tool) => tool.name === 'coverflex_post_employee_orders_reimbursements_category_id_cancel');
+    expect(cancel?.description).toMatch(/invalid sub status/);
+    expect(cancel?.description).toMatch(/pending_approval/);
+    expect(cancel?.description).toMatch(/10 seconds/);
   });
 });

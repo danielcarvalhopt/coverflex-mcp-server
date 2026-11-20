@@ -60,6 +60,12 @@ function pushField(fields: FormFieldPart[], name: string, value: string | number
   fields.push({ name, value: String(value) });
 }
 
+/**
+ * PUT multipart fields, matching getFormDataFromObject on the web payload.
+ * Upload (files[]) does not carry these. Money is integer cents:
+ * amount[amount] / amount[currency], and vat_amount[amount] / vat_amount[currency].
+ * invoice_number is a top-level string, including hyphens (INV-0001).
+ */
 export function reimbursementFields(input: {
   orderId: string;
   amountCents: number;
@@ -104,6 +110,14 @@ export function reimbursementFields(input: {
   return fields;
 }
 
+/** Required only for the exact slug it-education. PT slugs education and education-training do not use it. */
+export function educationLevelError(category: string, educationLevel?: string): string | undefined {
+  if (category === 'it-education' && !educationLevel) {
+    return 'education_level is required only for the slug it-education, not for education or education-training';
+  }
+  return undefined;
+}
+
 function validate(input: ReimbursementInput): {
   amountCents: number;
   vatCents?: number;
@@ -113,9 +127,8 @@ function validate(input: ReimbursementInput): {
   if (!input.files?.length && !input.order_id) {
     throw new InputError('Provide invoice files, or order_id to update a draft that was already uploaded');
   }
-  if (input.category === 'it-education' && !input.education_level) {
-    throw new InputError('education_level is required when category is it-education');
-  }
+  const education = educationLevelError(input.category, input.education_level);
+  if (education) throw new InputError(education);
   const purchasedAt = assertDateNotFuture(input.purchased_at);
   const amountCents = eurosToCents(input.amount_euros, 'amount_euros');
   const vatCents = input.vat_euros === undefined ? undefined : eurosToCents(input.vat_euros, 'vat_euros');
@@ -250,6 +263,13 @@ export async function submitReimbursement(
       data: {
         order_id: updated.order?.id || orderId,
         category: input.category,
+        // invoice_number and vat_amount are PUT fields, not files[] fields.
+        // vat_amount.amount is integer cents, the same unit as amount[amount].
+        submitted: {
+          invoice_number: input.invoice_number ?? null,
+          vat_amount: checked.vatCents === undefined ? null : { amount: checked.vatCents, currency: 'EUR' },
+        },
+        order: updated.order ?? null,
       },
     };
   } catch (error) {
@@ -270,9 +290,28 @@ export async function submitReimbursement(
   }
 }
 
+/** About 10s: 0.5s + 1s + 2s + 4s, then one last attempt. */
+export const CANCEL_RETRY_DELAYS_MS = [500, 1000, 2000, 4000];
+
+function invalidSubStatus(error: unknown): boolean {
+  if (!(error instanceof CoverflexAPIError) || error.statusCode !== 422) return false;
+  const body = typeof error.response === 'string' ? error.response : JSON.stringify(error.response ?? '');
+  return `${error.message} ${body}`.toLowerCase().includes('invalid sub status');
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Right after submit the order is pending_transfer and cancel returns 422
+ * "invalid sub status". A few seconds later it is pending_approval and the
+ * same call succeeds. Only that 422 is retried, for about 10 seconds.
+ */
 export async function cancelReimbursement(
   client: CoverflexClient,
-  input: { category: string; id: string; confirm?: boolean | string }
+  input: { category: string; id: string; confirm?: boolean | string },
+  retryDelaysMs: number[] = CANCEL_RETRY_DELAYS_MS
 ): Promise<ToolSuccess | ToolFailure | ScaRequiredResult | DryRunPreview> {
   if (!input.category || !input.id) return { ok: false, error: 'category and id are required' };
   const path = `/employee/orders/reimbursements/${input.category}/${input.id}/cancel`;
@@ -281,22 +320,30 @@ export async function cancelReimbursement(
       method: 'POST',
       path,
       content_type: 'none',
-      warning: 'Cancels a reimbursement order.',
+      warning: 'Cancels a reimbursement order. While status is pending_transfer this returns 422 invalid sub status; the tool retries that error for about 10 seconds, until the order is pending_approval.',
     });
   }
-  try {
-    const data = await client.call({
-      method: 'POST',
-      path: `/employee/orders/reimbursements/${encodeURIComponent(input.category)}/${encodeURIComponent(input.id)}/cancel`,
-    });
-    return { ok: true, data };
-  } catch (error) {
-    if (error instanceof CoverflexSCARequiredError) return scaResult(error);
-    if (error instanceof CoverflexAPIError) {
-      return apiFailure(error, `Cancel failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
+  const attempts = retryDelaysMs.length + 1;
+  let last: unknown;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const data = await client.call({
+        method: 'POST',
+        path: `/employee/orders/reimbursements/${encodeURIComponent(input.category)}/${encodeURIComponent(input.id)}/cancel`,
+      });
+      return { ok: true, data };
+    } catch (error) {
+      if (error instanceof CoverflexSCARequiredError) return scaResult(error);
+      last = error;
+      const delay = retryDelaysMs[attempt];
+      if (!invalidSubStatus(error) || delay === undefined) break;
+      await wait(delay);
     }
-    throw error;
   }
+  if (last instanceof CoverflexAPIError) {
+    return apiFailure(last, `Cancel failed (${last.statusCode}): ${JSON.stringify(last.response)}`);
+  }
+  throw last;
 }
 
 export async function uploadReimbursementFiles(
@@ -373,9 +420,8 @@ export async function putReimbursement(
   let purchasedAt: string;
   try {
     purchasedAt = assertDateNotFuture(input.purchased_at);
-    if (input.category === 'it-education' && !input.education_level) {
-      throw new InputError('education_level is required when category is it-education');
-    }
+    const education = educationLevelError(input.category, input.education_level);
+    if (education) throw new InputError(education);
   } catch (error) {
     if (error instanceof InputError) return { ok: false, error: error.message };
     throw error;

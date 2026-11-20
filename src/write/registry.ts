@@ -3,6 +3,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { type CoverflexClient } from '../api/client.js';
 import { executeWrite } from './execute.js';
+import { cleanReimbursementList, reimbursementMovementQuery } from './lists.js';
 import { submitReimbursement } from './reimbursement.js';
 import { toolFailure } from './results.js';
 import { describeFields, planBody } from './schema.js';
@@ -102,15 +103,19 @@ const QUERY_NOTES: Record<string, string> = {
   '/employee/discounts': 'Query keys in the bundle: pagination (no).',
   '/employee/salary/ewa/calendar': 'Query keys in the bundle: frequency.',
   '/v2/employee/forms/:id': 'Query keys in the bundle: product_id, usage_id.',
-  '/employee/welfare/allocations/count': 'The web app calls this with status=pending_invoice.',
+  '/employee/welfare/allocations/count': 'status is required. Known value: pending_invoice (the value the web app sends, and the one that succeeds in live test). Other statuses are not documented; pass them through with the status argument. A call without status fails.',
   '/v2/employee/cms/query': 'The web app sends query (a GROQ string), actor, language (for example pt-PT), and market (for example pt).',
 };
 
 const PT_LIVE_404 = new Set([
-  '/employee/compensation',
   '/employee/credits/config/auto-recharge',
   '/employee/salary/ewa/requests',
   '/employee/flexible-benefits/benefits/:slug/summary',
+]);
+
+const LIVE_400 = new Set([
+  '/employee/compensation',
+  '/employee/flexible-benefits/rollover',
 ]);
 
 const MOBILE_ONLY = new Set([
@@ -143,7 +148,10 @@ function readDescription(endpoint: ReadEndpoint): string {
     notes.push('unverified: returned 404 in live test (PT account)');
   }
   if (MOBILE_ONLY.has(endpoint.path)) {
-    notes.push('mobile-app only: live test returned 400 because these need device parameters the web session does not send.');
+    notes.push('mobile-app only: live test returned 400 because these need device parameters the web session does not send. No web query parameter is documented for them.');
+  }
+  if (LIVE_400.has(endpoint.path)) {
+    notes.push('live test returned 400. No extra query parameter is documented for this path.');
   }
   if (endpoint.path === '/employee/charges') {
     notes.push('returns 401 Invalid token for web-channel tokens in live test (PT); probably mobile-only or needs another auth');
@@ -181,6 +189,12 @@ function readTools(): ToolDefinition[] {
         description: 'Optional query string. Values must be strings, numbers, or booleans. Nested filter keys are literal, for example "filters[name]".',
         additionalProperties: true,
       };
+      if (endpoint.path === '/employee/welfare/allocations/count') {
+        properties.status = {
+          type: 'string',
+          description: 'Required by the API. Known value: pending_invoice. Other statuses are not documented and are passed through. Overrides query.status when both are set.',
+        };
+      }
       return {
         name: readToolName(endpoint.path),
         description: readDescription(endpoint),
@@ -198,7 +212,7 @@ function reimbursementTools(): ToolDefinition[] {
   return [
     {
       name: 'coverflex_submit_reimbursement',
-      description: 'Create a reimbursement from invoice files. Uploads POST /employee/orders/reimbursements/:category/files (multipart files[]), then PUT /employee/orders/reimbursements/:category/:order_id. amount_euros is converted to integer cents. purchased_at must be yyyy-MM-dd and not in the future. A 409 whose errors.status includes pending_orders is returned to you; confirm_reimbursement_creation is never set automatically. Pass order_id to skip the upload and only update an existing draft. :category is the benefit slug from GET /employee/benefits. The order response product.rules (receipt_tax_number / receipt_tax_number_type, for example "company" for technology) says whose NIF the invoice must carry. A successful PUT leaves the order status at pending_transfer. Cancel moves it to cancelled.',
+      description: 'Create a reimbursement from invoice files. Uploads POST /employee/orders/reimbursements/:category/files (multipart files[] only; invoice_number and VAT are not upload fields), then PUT /employee/orders/reimbursements/:category/:order_id. amount_euros and vat_euros are converted to integer cents on that PUT: amount[amount]/amount[currency]=EUR and vat_amount[amount]/vat_amount[currency]=EUR. vat_euros 1.23 is sent as vat_amount[amount]=123. invoice_number is a top-level PUT string and is sent unchanged, including hyphens such as INV-0001. purchased_at must be yyyy-MM-dd and not in the future. education_level is required only for the slug it-education, not for the PT slugs education or education-training. A 409 whose errors.status includes pending_orders is returned to you; confirm_reimbursement_creation is never set automatically. Pass order_id to skip the upload and only update an existing draft. :category is the benefit slug from GET /employee/benefits. The order response product.rules (receipt_tax_number / receipt_tax_number_type, for example "company" for technology) says whose NIF the invoice must carry. vat_amount is included when vat_euros is set; the web form only shows it when product.vatReimbursementEnabled. A successful PUT leaves the order status at pending_transfer. Cancel returns 422 invalid sub status until the order moves to pending_approval a few seconds later; the cancel tool retries that 422 for about 10 seconds, then the status becomes cancelled.',
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       inputSchema: {
         type: 'object',
@@ -209,11 +223,20 @@ function reimbursementTools(): ToolDefinition[] {
           amount_euros: { type: 'number', description: 'Euros, up to 2 decimal places. Sent as integer cents.' },
           purchased_at: { type: 'string', description: 'Invoice date yyyy-MM-dd, not in the future' },
           description: { type: 'string' },
-          vat_euros: { type: 'number' },
-          invoice_number: { type: 'string' },
+          vat_euros: {
+            type: 'number',
+            description: 'Euros, up to 2 decimal places. Not a form field named vat_euros. Sent on the PUT as vat_amount[amount] integer cents and vat_amount[currency]=EUR. 1.23 becomes 123. Omitted from the files[] upload.',
+          },
+          invoice_number: {
+            type: 'string',
+            description: 'Top-level PUT field invoice_number. Not sent on the files[] upload. Hyphens are kept (INV-0001).',
+          },
           fiscal_year: { type: 'number' },
           beneficiary_person_id: { type: 'string' },
-          education_level: { type: 'string', description: 'Required for category it-education' },
+          education_level: {
+            type: 'string',
+            description: 'Required only when category is exactly it-education. Do not send it for the PT slugs education or education-training.',
+          },
           budget_employee_id: { type: 'string' },
           reimbursable_item_id: { type: 'string', description: 'Sent only when category is retirement-investment' },
           custom_fields: { type: 'object', description: 'Map of field id to value. Encoded as custom_fields[][<field_id>].' },
@@ -241,7 +264,7 @@ function reimbursementTools(): ToolDefinition[] {
     },
     {
       name: writeToolName('PUT', '/employee/orders/reimbursements/:category/:id'),
-      description: 'PUT /employee/orders/reimbursements/:category/:id. Multipart: id, amount[amount] integer cents, amount[currency]=EUR, purchased_at, and optional description, vat_amount, invoice_number, fiscal_year, beneficiary_person_id, education_level, budget_employee_id, reimbursable_item_id (retirement-investment only), custom_fields[][<id>], confirm_reimbursement_creation, support_files[]. Sends Idempotency-Key. Body shape derived from the web bundle. The order response product.rules (receipt_tax_number / receipt_tax_number_type, for example "company" for technology) says whose NIF the invoice must carry. After this PUT the order status is pending_transfer. Cancel moves it to cancelled.',
+      description: 'PUT /employee/orders/reimbursements/:category/:id. Multipart, not the files[] upload: id, amount[amount] integer cents, amount[currency]=EUR, purchased_at, and optional description, vat_amount[amount] integer cents, vat_amount[currency]=EUR, invoice_number (top-level string, hyphens kept), fiscal_year, beneficiary_person_id, education_level (required only for slug it-education, not for education or education-training), budget_employee_id, reimbursable_item_id (retirement-investment only), custom_fields[][<id>], confirm_reimbursement_creation, support_files[]. Sends Idempotency-Key. Body shape derived from the web bundle. The order response product.rules (receipt_tax_number / receipt_tax_number_type, for example "company" for technology) says whose NIF the invoice must carry. After this PUT the order status is pending_transfer. Cancel returns 422 invalid sub status until pending_approval, then moves it to cancelled.',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       inputSchema: {
         type: 'object',
@@ -255,7 +278,10 @@ function reimbursementTools(): ToolDefinition[] {
           invoice_number: { type: 'string' },
           fiscal_year: { type: 'number' },
           beneficiary_person_id: { type: 'string' },
-          education_level: { type: 'string' },
+          education_level: {
+            type: 'string',
+            description: 'Required only when category is exactly it-education. Not used by education or education-training.',
+          },
           budget_employee_id: { type: 'string' },
           reimbursable_item_id: { type: 'string' },
           custom_fields: { type: 'object' },
@@ -269,7 +295,7 @@ function reimbursementTools(): ToolDefinition[] {
     },
     {
       name: writeToolName('POST', '/employee/orders/reimbursements/:category/:id/cancel'),
-      description: 'POST /employee/orders/reimbursements/:category/:id/cancel. No body. Cancels a reimbursement.',
+      description: 'POST /employee/orders/reimbursements/:category/:id/cancel. No body. Immediately after submit, while status is pending_transfer, Coverflex returns 422 invalid sub status. This tool retries only that 422 with backoff for about 10 seconds (500ms, 1s, 2s, 4s). The same call succeeds once the order is pending_approval, and the status becomes cancelled. Any other error is returned on the first response.',
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
       inputSchema: {
         type: 'object',
@@ -370,6 +396,19 @@ export function buildToolDefinitions(enableWrites = writesEnabled()): ToolDefini
         required: ['otp'],
       },
     },
+    {
+      name: 'coverflex_list_reimbursements',
+      description: 'List employee reimbursement movements. There is no reimbursement collection endpoint, so this calls GET /employee/movements with filters[subcategory_in][]=reimbursement and returns id, status, category, amount (integer cents), executed_at, and merchant_name. page defaults to 1 and per_page to 25; pass a higher page until a page comes back short. Movement rows do not include invoice_number; use coverflex_get_employee_orders_reimbursements_category_id for one order. Apple orders and v2 requests have no list endpoint in the API (only GET /employee/marketplace/apple/orders/:orderId and GET /v2/employee/requests/:id).',
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer', description: '1-based page. Default 1.' },
+          per_page: { type: 'integer', description: 'Page size. Default 25.' },
+          pocket_id: { type: 'string', description: 'Optional pocket_id query, the same key as GET /employee/movements.' },
+        },
+      },
+    },
     ...readTools(),
   ];
 
@@ -413,6 +452,22 @@ export async function dispatchTool(
     }
   }
 
+  if (name === 'coverflex_list_reimbursements') {
+    const page = typeof args.page === 'number' ? args.page : 1;
+    const perPage = typeof args.per_page === 'number' ? args.per_page : 25;
+    const pocketId = typeof args.pocket_id === 'string' ? args.pocket_id : undefined;
+    try {
+      const data = await client.get('/employee/movements', reimbursementMovementQuery({
+        page,
+        per_page: perPage,
+        pocket_id: pocketId,
+      }));
+      return { ok: true, data: cleanReimbursementList(data, page, perPage) };
+    } catch (error) {
+      return toolFailure(error);
+    }
+  }
+
   if (name.startsWith('coverflex_get_')) {
     const endpoint = readTools().find((tool) => tool.name === name);
     if (!endpoint) return { ok: false, error: `Unknown tool: ${name}` };
@@ -431,7 +486,11 @@ export async function dispatchTool(
       path = path.replace(`:${param}`, encodeURIComponent(value));
     }
     try {
-      return { ok: true, data: await client.get(path, asQuery(args.query)) };
+      const query = asQuery(args.query) ?? {};
+      if (match.path === '/employee/welfare/allocations/count' && typeof args.status === 'string' && args.status) {
+        query.status = args.status;
+      }
+      return { ok: true, data: await client.get(path, query) };
     } catch (error) {
       return toolFailure(error);
     }

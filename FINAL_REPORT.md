@@ -17,7 +17,7 @@ Confirmed shapes:
 - `GET /employee/operations/:id` wraps `{operation:{...}}`. `GET /v2/employee/operations/:id` is the operation at the top level.
 - `GET /employee/:userId` returns `{employee:{...}}`. `userId` is `accounts[].id`, `card.owner_id`, and `pocket.owner_id`.
 - Reimbursement order detail is `GET /employee/orders/reimbursements/:category/:id`. `GET /employee/orders/technology/:id` 404s. `GET /employee/orders/:category` 404s for `technology` and works for `retirement-investment`.
-- `GET /employee/welfare/allocations/count` needs `?status=pending_invoice`. `GET /v2/employee/cms/query` needs `query` (GROQ), `actor`, `language` (for example `pt-PT`), and `market` (for example `pt`).
+- `GET /employee/welfare/allocations/count` requires `status`. The known value is `pending_invoice`. The count tool exposes `status` as its own argument. `GET /v2/employee/cms/query` needs `query` (GROQ), `actor`, `language` (for example `pt-PT`), and `market` (for example `pt`), and that call succeeds.
 
 Auth behavior after the live pass:
 
@@ -30,14 +30,15 @@ Tool errors now include the HTTP status and the parsed body. Every GET tool take
 
 Kept, with `unverified: returned 404 in live test (PT account)`:
 
-- `/employee/compensation`
 - `/employee/credits/config/auto-recharge`
 - `/employee/salary/ewa/requests`
 - `/employee/flexible-benefits/benefits/:slug/summary`
 
-`/employee/card/apple-wallet-extension-token` and `/employee/card/time-based-otp` are marked mobile-app only. The live pass returned 400 (device parameters). Germany-specific tools were already labeled.
+`/employee/compensation` and `/employee/flexible-benefits/rollover` returned 400 on a later pass. No extra query parameter is documented for either, so none was added. `/employee/card/apple-wallet-extension-token` and `/employee/card/time-based-otp` stay mobile-app only (400, device parameters). Germany-specific tools were already labeled.
 
 Live writes on a PT account (after `316127c`): communication-preferences PATCH, card lock, and card unlock succeeded. Reimbursement ran end to end: file upload returned `order_id`, PUT moved the order to `pending_transfer`, and cancel moved it to `cancelled`. The order's `product.rules` (`receipt_tax_number` / `receipt_tax_number_type`, `"company"` for technology) says whose NIF the invoice must carry. File `content_type` accepts short names and MIME types.
+
+A later pass on `d2aba06` showed two reimbursement timing and payload details. `invoice_number` and VAT are PUT fields, not part of the `files[]` upload. `invoice_number` is the top-level string (hyphens kept, so `INV-0001` is sent as that value). `vat_euros` is integer cents in `vat_amount[amount]` with `vat_amount[currency]=EUR` (`1.23` becomes `123`), the same Money shape as `amount`. Cancel while the order is still `pending_transfer` returns `422` `invalid sub status`; the same call works once the order is `pending_approval`. The cancel tool retries only that 422 for about 10 seconds. `education_level` is required only for `it-education`, not for `education` or `education-training`. `coverflex_list_reimbursements` pages `GET /employee/movements?filters[subcategory_in][]=reimbursement`. Apple orders and v2 requests have no list endpoint.
 
 Write request shapes still come from `docs/source/write_spec.json`.
 
@@ -50,7 +51,7 @@ Write request shapes still come from `docs/source/write_spec.json`.
 | Read exclusions | 11 (9 candidate, 2 PIN paths) |
 | Write spec rows | 120 |
 | Write tools from the spec | 106 |
-| High-level extra tool | `coverflex_submit_reimbursement` |
+| High-level extra tools | `coverflex_submit_reimbursement`, `coverflex_list_reimbursements` |
 | Write tools when writes are enabled | 107 |
 | Excluded spec rows | 14 |
 | Derived bodies | 72 |

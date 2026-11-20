@@ -422,13 +422,14 @@ describe('live PT fixes', () => {
     expect(byName.get('coverflex_get_employee_userId')?.description).toMatch(/owner_id/);
 
     for (const name of [
-      'coverflex_get_employee_compensation',
       'coverflex_get_employee_credits_config_auto_recharge',
       'coverflex_get_employee_salary_ewa_requests',
       'coverflex_get_employee_flexible_benefits_benefits_slug_summary',
     ]) {
       expect(byName.get(name)?.description).toMatch(/unverified: returned 404 in live test \(PT account\)/);
     }
+    expect(byName.get('coverflex_get_employee_compensation')?.description).toMatch(/live test returned 400/);
+    expect(byName.get('coverflex_get_employee_flexible_benefits_rollover')?.description).toMatch(/live test returned 400/);
 
     for (const name of [
       'coverflex_get_employee_card_apple_wallet_extension_token',
@@ -437,7 +438,13 @@ describe('live PT fixes', () => {
       expect(byName.get(name)?.description).toMatch(/mobile-app only/);
     }
 
-    expect(byName.get('coverflex_get_employee_welfare_allocations_count')?.description).toMatch(/pending_invoice/);
+    const welfare = byName.get('coverflex_get_employee_welfare_allocations_count');
+    expect(welfare?.description).toMatch(/pending_invoice/);
+    expect(welfare?.description).toMatch(/Known value: pending_invoice/);
+    expect(welfare?.inputSchema.properties.status).toBeTruthy();
+    const list = byName.get('coverflex_list_reimbursements');
+    expect(list?.description).toMatch(/filters\[subcategory_in\]\[\]=reimbursement/);
+    expect(list?.description).toMatch(/no list endpoint/);
     expect(byName.get('coverflex_get_v2_employee_cms_query')?.description).toMatch(/GROQ/);
     expect(byName.get('coverflex_get_employee_movements')?.description).toMatch(/filters\[movement_from\]/);
     expect(byName.get('coverflex_get_employee_operations')?.description).toMatch(/per_page/);
@@ -450,5 +457,83 @@ describe('live PT fixes', () => {
     expect(byName.get('coverflex_get_employee_charges')?.description).toMatch(
       /returns 401 Invalid token for web-channel tokens in live test \(PT\); probably mobile-only or needs another auth/
     );
+  });
+
+  it('lists reimbursements from movements with paging and a cleaned row', async () => {
+    let seen = '';
+    server.use(
+      http.post(`${BASE_URL}/employee/sessions`, () => {
+        return HttpResponse.json({ token: 'access', refresh_token: 'refresh' }, { status: 201 });
+      }),
+      http.get(`${BASE_URL}/employee/movements`, ({ request }) => {
+        const url = new URL(request.url);
+        seen = url.search;
+        expect(url.searchParams.get('filters[subcategory_in][]')).toBe('reimbursement');
+        expect(url.searchParams.get('page')).toBe('2');
+        expect(url.searchParams.get('per_page')).toBe('25');
+        return HttpResponse.json({
+          movements: {
+            list: [{
+              id: 'mov_1',
+              name: 'Fnac',
+              status: 'completed',
+              subcategory: 'reimbursement',
+              category: 'technology',
+              amount: { amount: 123, currency: 'EUR' },
+              executed_at: '2024-05-01T00:00:00Z',
+              merchant_name: 'Fnac',
+              pocket_id: 'pock_1',
+              invoice_number: 'should-drop',
+              balance_before: { amount: 1, currency: 'EUR' },
+            }],
+            page: 2,
+            per_page: 25,
+            total: 179,
+          },
+        });
+      })
+    );
+
+    const result = await dispatchTool('coverflex_list_reimbursements', { page: 2 }, client);
+    expect(seen).toContain('filters%5Bsubcategory_in%5D%5B%5D=reimbursement');
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        reimbursements: [{
+          id: 'mov_1',
+          name: 'Fnac',
+          status: 'completed',
+          subcategory: 'reimbursement',
+          category: 'technology',
+          amount: { amount: 123, currency: 'EUR' },
+          executed_at: '2024-05-01T00:00:00Z',
+          merchant_name: 'Fnac',
+          pocket_id: 'pock_1',
+        }],
+        page: 2,
+        per_page: 25,
+        total: 179,
+      },
+    });
+  });
+
+  it('sends status=pending_invoice on the welfare allocations count tool', async () => {
+    server.use(
+      http.post(`${BASE_URL}/employee/sessions`, () => {
+        return HttpResponse.json({ token: 'access', refresh_token: 'refresh' }, { status: 201 });
+      }),
+      http.get(`${BASE_URL}/employee/welfare/allocations/count`, ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('status')).toBe('pending_invoice');
+        return HttpResponse.json({ count: 3 });
+      })
+    );
+
+    const result = await dispatchTool(
+      'coverflex_get_employee_welfare_allocations_count',
+      { status: 'pending_invoice' },
+      client
+    );
+    expect(result).toEqual({ ok: true, data: { count: 3 } });
   });
 });

@@ -63,7 +63,11 @@ If renew fails, the client logs in with `{email, password, user_agent_token}`. T
 
 Failed calls include the HTTP status and the parsed body (`status`, `body`, and the same details in `error`). A 401 that is not an SCA challenge, including one that remains after a successful refresh, is returned as that error. It does not start a new login.
 
-Every GET tool accepts an optional `query` object of strings, numbers, and booleans. Filter keys are literal, for example `{ "filters[name]": "pharmacy", "page": 1 }`. Descriptions name the query keys the bundle uses. `/employee/welfare/allocations/count` needs `status=pending_invoice`. `/v2/employee/cms/query` needs `query` (GROQ), `actor`, `language` (for example `pt-PT`), and `market` (for example `pt`).
+Every GET tool accepts an optional `query` object of strings, numbers, and booleans. Filter keys are literal, for example `{ "filters[name]": "pharmacy", "page": 1 }`. Descriptions name the query keys the bundle uses. `coverflex_get_employee_welfare_allocations_count` takes `status` as its own argument. The parameter is required. The known value is `pending_invoice` (what the web app sends). Other statuses are not documented and are passed through. `/v2/employee/cms/query` needs `query` (GROQ), `actor`, `language` (for example `pt-PT`), and `market` (for example `pt`). A live call with those four parameters succeeds.
+
+`coverflex_list_reimbursements` lists reimbursement movements. There is no reimbursement collection endpoint, so it calls `GET /employee/movements?filters[subcategory_in][]=reimbursement` with `page` (default 1) and `per_page` (default 25) and returns a short row: id, status, category, amount in cents, executed_at, merchant_name. Those rows do not include the invoice number. Apple orders and v2 requests have no list endpoint, only `GET /employee/marketplace/apple/orders/:orderId` and `GET /v2/employee/requests/:id`.
+
+`/employee/compensation` and `/employee/flexible-benefits/rollover` returned 400 in live test. No extra query parameter is documented for either. `/employee/card/apple-wallet-extension-token` stays mobile-only (400, device parameters).
 
 ## Reads
 
@@ -108,15 +112,19 @@ That calls `POST /employee/sca/authenticate` with `{ "action", "otp", "operation
 `coverflex_submit_reimbursement` runs the bundle's two-step flow.
 
 1. `POST /employee/orders/reimbursements/:category/files` as multipart. The only field is `files[]`, repeated once per invoice. The response is `{ "order_id" }`.
-2. `PUT /employee/orders/reimbursements/:category/:order_id` as multipart, with header `Idempotency-Key` (uuid v4). Fields: `id`, `amount[amount]` (integer cents), `amount[currency]=EUR`, `purchased_at` (`yyyy-MM-dd`, not in the future), and optional `description`, `vat_amount[amount]`, `vat_amount[currency]`, `invoice_number`, `fiscal_year`, `beneficiary_person_id`, `education_level`, `budget_employee_id`, `reimbursable_item_id` (only for `retirement-investment`), `custom_fields[][<field_id>]`, `confirm_reimbursement_creation`, and `support_files[]`.
+2. `PUT /employee/orders/reimbursements/:category/:order_id` as multipart, with header `Idempotency-Key` (uuid v4). This is the step that stores the invoice number and the VAT. Fields: `id`, `amount[amount]` (integer cents), `amount[currency]=EUR`, `purchased_at` (`yyyy-MM-dd`, not in the future), and optional `description`, `vat_amount[amount]` (integer cents), `vat_amount[currency]=EUR`, `invoice_number` (top-level string), `fiscal_year`, `beneficiary_person_id`, `education_level`, `budget_employee_id`, `reimbursable_item_id` (only for `retirement-investment`), `custom_fields[][<field_id>]`, `confirm_reimbursement_creation`, and `support_files[]`.
+
+`vat_euros` is not a form field. `1.23` is sent as `vat_amount[amount]=123` and `vat_amount[currency]=EUR`, the same Money shape as the amount. `invoice_number` is sent as the top-level field of that name. `INV-0001` is sent with the hyphens. Neither value is attached to the `files[]` upload.
 
 `:category` is the benefit slug from `GET /employee/benefits` (`health-wellbeing`, `it-education`, …), not a product slug.
+
+`education_level` is required only for the slug `it-education`. The PT slugs `education` and `education-training` do not use it.
 
 Invoice numbers may include letters, digits, spaces, `-`, `/`, and `.` (`FT-DRY-1`, `FT 2026/123`, `INV-0001`). A character outside that set does not block the dry-run; the preview comes back with a warning. `confirm: true` will not send it.
 
 Pass invoice files as `{ "path": "/path/to/invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. `content_type` may be a short name (`pdf`, `jpeg`, `png`, `heic`, `webp`) or a MIME type (`application/pdf`, `image/jpeg`, …). When it is omitted, the extension is used. `amount_euros` is converted to cents (`10.50` becomes `1050`). The tool checks that the date is not in the future, the amount is positive, and each file exists and is a pdf, jpeg, png, heic, or webp of at most 10MB.
 
-The order's `product.rules` (`receipt_tax_number` / `receipt_tax_number_type`, for example `"company"` for technology) says whose NIF the invoice must carry. A successful submit leaves the order at `pending_transfer`. Cancel moves it to `cancelled`.
+The order's `product.rules` (`receipt_tax_number` / `receipt_tax_number_type`, for example `"company"` for technology) says whose NIF the invoice must carry. The web form includes `vat_amount` only when `product.vatReimbursementEnabled`. A successful submit leaves the order at `pending_transfer`. Cancel immediately returns `422` `invalid sub status` while the order is still `pending_transfer`. The cancel tool retries only that 422 for about 10 seconds (500ms, then 1s, 2s, and 4s). The same call succeeds once the order is `pending_approval`, and the status becomes `cancelled`. Any other error is returned on the first response.
 
 If the PUT returns 409 and `errors.status` includes `pending_orders`, the tool stops and tells you. Call it again with the same `order_id` and `confirm_reimbursement_creation: true`. That flag is never set on its own.
 

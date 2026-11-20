@@ -13,7 +13,7 @@ import { writesEnabled } from './write/safety.js';
 const server = new Server(
   {
     name: 'coverflex-mcp-server',
-    version: '2.3.0',
+    version: '2.4.0',
   },
   {
     capabilities: {
@@ -70,7 +70,7 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   const writeCount = tools.filter((tool) => tool.annotations?.readOnlyHint === false).length;
-  console.error(`Coverflex MCP server v2.3.0 (${tools.length} tools, writes ${enableWrites ? 'enabled' : 'disabled'}, ${writeCount} non-read tools registered)`);
+  console.error(`Coverflex MCP server v2.4.0 (${tools.length} tools, writes ${enableWrites ? 'enabled' : 'disabled'}, ${writeCount} non-read tools registered)`);
 }
 
 main().catch((error) => {
