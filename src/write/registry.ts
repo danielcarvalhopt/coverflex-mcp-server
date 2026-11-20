@@ -3,7 +3,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { type CoverflexClient } from '../api/client.js';
 import { executeWrite } from './execute.js';
-import { cleanReimbursementList, reimbursementMovementQuery } from './lists.js';
+import { listReimbursements } from './lists.js';
 import { submitReimbursement } from './reimbursement.js';
 import { toolFailure } from './results.js';
 import { describeFields, planBody } from './schema.js';
@@ -398,7 +398,7 @@ export function buildToolDefinitions(enableWrites = writesEnabled()): ToolDefini
     },
     {
       name: 'coverflex_list_reimbursements',
-      description: 'List employee reimbursement movements. There is no reimbursement collection endpoint, so this calls GET /employee/movements with filters[subcategory_in][]=reimbursement and returns id, status, category, amount (integer cents), executed_at, and merchant_name. page defaults to 1 and per_page to 25; pass a higher page until a page comes back short. Movement rows do not include invoice_number; use coverflex_get_employee_orders_reimbursements_category_id for one order. Apple orders and v2 requests have no list endpoint in the API (only GET /employee/marketplace/apple/orders/:orderId and GET /v2/employee/requests/:id).',
+      description: 'List employee reimbursement movements. There is no reimbursement collection endpoint, so this calls GET /employee/movements with filters[subcategory_in][]=reimbursement. Each row is a transfer movement. movement_status is that transfer (for example on_hold) and does not follow the reimbursement order: the order can be cancelled while the movement stays on_hold. status stays equal to movement_status until the order is known, then status is the order status. The movement description format is "<MOVEMENT_REF> TRANSFER FOR ORDER <UUID>"; order_id is that UUID lowercased and movement_reference is the CVFX code. include_order_details defaults to true and fetches GET /employee/orders/reimbursements/:category/:order_id (category is the movement category), about 4 at a time. The order adds order_status, order_reference (for example 7N6V76Y8460M), and purchased_at and description when the order has them. A failed order fetch keeps the row, sets order_status to null, and adds order_error. Coverflex returns no invoice_number, so duplicate checks should use amount, date, and description. Optional filters apply to this page after enrichment: order_status (string or array of order statuses, not movement_status), amount_euros (exact euros, compared in cents), and reference (exact match on movement_reference or order_reference). page defaults to 1 and per_page to 25; pass a higher page until a page comes back short. Apple orders and v2 requests have no list endpoint in the API (only GET /employee/marketplace/apple/orders/:orderId and GET /v2/employee/requests/:id).',
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
       inputSchema: {
         type: 'object',
@@ -406,6 +406,26 @@ export function buildToolDefinitions(enableWrites = writesEnabled()): ToolDefini
           page: { type: 'integer', description: '1-based page. Default 1.' },
           per_page: { type: 'integer', description: 'Page size. Default 25.' },
           pocket_id: { type: 'string', description: 'Optional pocket_id query, the same key as GET /employee/movements.' },
+          include_order_details: {
+            type: 'boolean',
+            default: true,
+            description: 'Fetch GET /employee/orders/reimbursements/:category/:order_id for each parsed order, about 4 at a time. Default true. A failed fetch keeps the row with order_status null and order_error.',
+          },
+          order_status: {
+            description: 'Client-side filter on this page, applied to the order status after enrichment, not to movement_status. One status or an array of statuses, for example "cancelled".',
+            anyOf: [
+              { type: 'string' },
+              { type: 'array', items: { type: 'string' } },
+            ],
+          },
+          amount_euros: {
+            type: 'number',
+            description: 'Client-side exact amount in euros on this page. Compared as integer cents against amount.amount, so 10.5 matches 1050.',
+          },
+          reference: {
+            type: 'string',
+            description: 'Client-side exact match, case-insensitive, against movement_reference (the CVFX code) or order_reference.',
+          },
         },
       },
     },
@@ -453,16 +473,8 @@ export async function dispatchTool(
   }
 
   if (name === 'coverflex_list_reimbursements') {
-    const page = typeof args.page === 'number' ? args.page : 1;
-    const perPage = typeof args.per_page === 'number' ? args.per_page : 25;
-    const pocketId = typeof args.pocket_id === 'string' ? args.pocket_id : undefined;
     try {
-      const data = await client.get('/employee/movements', reimbursementMovementQuery({
-        page,
-        per_page: perPage,
-        pocket_id: pocketId,
-      }));
-      return { ok: true, data: cleanReimbursementList(data, page, perPage) };
+      return { ok: true, data: await listReimbursements(client, args) };
     } catch (error) {
       return toolFailure(error);
     }

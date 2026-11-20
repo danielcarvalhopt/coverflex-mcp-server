@@ -140,6 +140,10 @@ Generated from `docs/source/endpoints_table_2a01.md`, `docs/parsed-endpoints.jso
 | `/v2/employee/requests/:id` | `coverflex_get_v2_employee_requests_id` | GET |
 | `/v2/employee/spotlights` | `coverflex_get_v2_employee_spotlights` | GET |
 
+## Extra tools
+
+`coverflex_list_reimbursements` is not a source-table row. It pages `GET /employee/movements` with `filters[subcategory_in][]=reimbursement`. `movement_status` is the transfer movement (for example `on_hold`) and is not the reimbursement order status. `include_order_details` defaults to true and loads `GET /employee/orders/reimbursements/:category/:id`, then sets `status` from the order when that call succeeds. Coverflex returns no `invoice_number`, so duplicate checks use amount, date, and description.
+
 ## Writes
 
 Write tools are registered only when `COVERFLEX_ENABLE_WRITES=true`. Every write requires `confirm: true`; otherwise the tool returns a dry-run preview. `coverflex_submit_reimbursement` is an extra high-level tool and is not a separate source row.
