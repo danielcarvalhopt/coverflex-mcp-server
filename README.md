@@ -163,3 +163,7 @@ npm run lint
 ```
 
 HTTP is mocked with MSW. The suite covers login and refresh, the reimbursement multipart sequence, SCA challenge then OTP then replay, dry-run versus confirm, and a check that every non-GET source row is a tool or an exclusion.
+
+## Commits
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, ...). `npm install` sets up a husky `commit-msg` hook that runs commitlint, and the `commitlint` GitHub workflow checks every push to `master` and every pull request.
