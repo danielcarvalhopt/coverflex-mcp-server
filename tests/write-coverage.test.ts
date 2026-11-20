@@ -84,6 +84,15 @@ describe('write coverage against the source table', () => {
     expect(toolNames.has('coverflex_post_employee_card_cardId_pin')).toBe(false);
   });
 
+  it('rejects excluded and unknown operations at dispatch with writes enabled', async () => {
+    const noNetwork = {} as CoverflexClient;
+    const excluded = loadWriteSpec().filter((entry) => entry.method === 'unknown' || exclusionFor(entry.method, entry.path));
+    for (const entry of excluded) {
+      const name = writeToolName(entry.method, entry.path);
+      expect(await dispatchTool(name, {}, noNetwork, true)).toEqual({ ok: false, error: `Unknown tool: ${name}` });
+    }
+  });
+
   it('keeps write tools unregistered unless COVERFLEX_ENABLE_WRITES=true', () => {
     const disabled = buildToolDefinitions(false).map((tool) => tool.name);
     expect(disabled).not.toContain('coverflex_submit_reimbursement');
@@ -184,6 +193,56 @@ describe('generated write tools', () => {
       true
     );
     expect(result).toEqual({ ok: true, data: { requested: true } });
+  });
+
+  it.each([
+    ['opt-in/estimate', 'family_members_ids'],
+    ['opt-in/confirm', 'family_member_ids'],
+    ['upgrade-options', 'family_member_ids'],
+  ])('accepts a list of family member IDs for %s', async (endpoint, field) => {
+    const path = `/employee/insurances/${endpoint}`;
+    const name = writeToolName('POST', path);
+    const body = { policy_id: 'policy', payment_method: 'method', [field]: ['member_1', 'member_2'] };
+    server.use(http.post(`${BASE_URL}${path}`, async ({ request }) => {
+      expect(await request.json()).toEqual(body);
+      return HttpResponse.json({ received: true });
+    }));
+    expect(await dispatchTool(name, { confirm: true, body }, client, true)).toEqual({ ok: true, data: { received: true } });
+    expect(await dispatchTool(name, { confirm: true, body: { ...body, [field]: 'member_1' } }, client, true))
+      .toMatchObject({ ok: false, error: expect.stringContaining(field) });
+  });
+
+  it('advertises JSON and multipart form submissions and sends the selected format', async () => {
+    const name = 'coverflex_post_v2_employee_forms_id_submissions';
+    const tool = buildToolDefinitions(true).find((item) => item.name === name);
+    expect(tool?.inputSchema.properties).toMatchObject({
+      body: { type: 'object' },
+      fields: { type: 'object' },
+      files: { type: 'array' },
+    });
+    const formValues = { destination: 'Porto' };
+    const mediaTypes: string[] = [];
+    server.use(http.post(`${BASE_URL}/v2/employee/forms/form-id/submissions`, async ({ request }) => {
+      const type = request.headers.get('Content-Type')!;
+      mediaTypes.push(type);
+      if (type === 'application/json') {
+        expect(await request.json()).toEqual(formValues);
+      } else {
+        const multipart = await request.formData();
+        expect(multipart.get('payload')).toBe(JSON.stringify(formValues));
+        expect(multipart.get('document')).toMatchObject({ name: 'invoice.pdf' });
+      }
+      return new HttpResponse(null, { status: 204 });
+    }));
+
+    const base = { id: 'form-id', confirm: true };
+    const fields = { payload: JSON.stringify(formValues) };
+    const files = [{ base64: 'aW52b2ljZQ==', filename: 'invoice.pdf', field: 'document' }];
+    expect(await dispatchTool(name, { ...base, body: formValues }, client, true)).toEqual({ ok: true, data: null });
+    expect(await dispatchTool(name, { ...base, fields, files }, client, true)).toEqual({ ok: true, data: null });
+    expect(await dispatchTool(name, { ...base, body: formValues, fields, files }, client, true)).toMatchObject({ ok: false });
+    expect(await dispatchTool(name, base, client, true)).toMatchObject({ ok: false });
+    expect(mediaTypes).toEqual(['application/json', expect.stringMatching(/^multipart\/form-data; boundary=/)]);
   });
 
   it('blocks write dispatch when writes are disabled', async () => {

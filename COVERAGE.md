@@ -148,16 +148,16 @@ Write tools are registered only when `COVERFLEX_ENABLE_WRITES=true`. Every write
 |---|---|---|---|
 | PUT | `/v2/employee/de/postal-code-zone` | `coverflex_put_v2_employee_de_postal_code_zone` | derived |
 | POST | `/employee/accounts/switch` | `coverflex_post_employee_accounts_switch` | derived |
-| POST | `/employee/registration` | `coverflex_post_employee_registration` | derived |
-| POST | `/employee/sca/authenticate` | `coverflex_post_employee_sca_authenticate` | derived |
+| POST | `/employee/registration` | excluded: Register in Coverflex. This interactive flow can issue session credentials. | — |
+| POST | `/employee/sca/authenticate` | excluded: The SCA OTP tool uses the returned token internally to repeat the original request. | — |
 | unknown | `/employee/sca/send-otp` | excluded: Constant is unused. The web app resends a code by repeating the original request, which returns 401 SCA or 429. | — |
 | PATCH | `/employee/security-phone` | `coverflex_patch_employee_security_phone` | derived |
 | DELETE | `/employee/sessions` | `coverflex_delete_employee_sessions` | unverified |
-| POST | `/employee/sessions` | `coverflex_post_employee_sessions` | derived |
-| POST | `/employee/sessions/renew` | `coverflex_post_employee_sessions_renew` | no_body |
-| POST | `/employee/sessions/sso/authenticate` | `coverflex_post_employee_sessions_sso_authenticate` | derived |
-| POST | `/employee/sessions/sso/authorize` | `coverflex_post_employee_sessions_sso_authorize` | derived |
-| POST | `/employee/sessions/trust-user-agent` | `coverflex_post_employee_sessions_trust_user_agent` | no_body |
+| POST | `/employee/sessions` | excluded: Login and OTP submission are handled internally so session tokens and credentials stay out of tool results. | — |
+| POST | `/employee/sessions/renew` | excluded: Session renewal is handled internally using the stored refresh token. | — |
+| POST | `/employee/sessions/sso/authenticate` | excluded: Start the interactive SSO flow in Coverflex. | — |
+| POST | `/employee/sessions/sso/authorize` | excluded: Complete SSO in Coverflex. This endpoint can issue session credentials. | — |
+| POST | `/employee/sessions/trust-user-agent` | excluded: The login OTP tool trusts the device and saves the token internally. | — |
 | POST | `/employee/update-email-verification` | `coverflex_post_employee_update_email_verification` | derived |
 | PATCH | `/users/password_reset` | `coverflex_patch_users_password_reset` | derived |
 | POST | `/users/password_reset` | `coverflex_post_users_password_reset` | derived |
@@ -270,11 +270,11 @@ Write tools are registered only when `COVERFLEX_ENABLE_WRITES=true`. Every write
 ### Write counts
 
 - Spec rows: **120**
-- Write tools from the spec: **106** plus `coverflex_submit_reimbursement`
-- Excluded: **14**
-- Body derived: **72**
+- Write tools from the spec: **99** plus `coverflex_submit_reimbursement`
+- Excluded: **21**
+- Body derived: **67**
 - Body derived_partial (passthrough): **7**
-- No body: **25**
+- No body: **23**
 - Body unverified (passthrough): **2**
 
 Source write or unknown-method rows that are not separate spec entries:

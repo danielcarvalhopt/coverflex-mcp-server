@@ -137,28 +137,50 @@ describe('multipart and SCA', () => {
     expect(challenges.at(-1)).toBe(JSON.stringify({ phone: { country_code: 'PT', number: '912345678' } }));
   });
 
-  it('treats 429 with otp_channel as an already-pending SCA code', async () => {
+  it.each([true, false])('binds a 429 challenge to the saved request (operation ID present: %s)', async (includeId) => {
     allowLogin();
+    let requests = 0;
+    const endpoint = '/employee/test-report';
     server.use(
-      http.post(`${BASE_URL}/employee/credits/withdrawal`, () => {
+      http.get(`${BASE_URL}${endpoint}`, ({ request }) => {
+        if (request.headers.has('x-coverflex-sca-token')) {
+          return HttpResponse.json({ page: new URL(request.url).searchParams.get('page') });
+        }
+        requests += 1;
+        if (requests === 1) {
+          return HttpResponse.json({ operation_id: 'op_rate', otp_channel: 'sms' }, {
+            status: 401,
+            headers: { 'WWW-Authenticate': 'SCA claim=report' },
+          });
+        }
         return HttpResponse.json(
-          { operation_id: 'op_rate', otp_channel: 'sms', send_to: '**12' },
+          { operation_id: includeId ? 'op_rate' : undefined, otp_channel: 'sms' },
           { status: 429 }
         );
-      })
+      }),
+      http.post(`${BASE_URL}/employee/sca/authenticate`, async ({ request }) => {
+        expect(await request.json()).toEqual({ action: 'report', operation_id: 'op_rate', otp: '123456' });
+        return HttpResponse.json({ token: 'sca-token' });
+      }),
     );
 
-    await expect(
-      client.call({
-        method: 'POST',
-        path: '/employee/credits/withdrawal',
-        jsonBody: { amount: { amount: 100, currency: 'EUR' } },
-      })
-    ).rejects.toMatchObject({
+    await expect(client.get(endpoint, { page: 1 })).rejects.toMatchObject({ pendingKey: 'op_rate' });
+    await expect(client.get(endpoint, { page: 1 })).rejects.toMatchObject({
       alreadyPending: true,
       httpStatus: 429,
       pendingKey: 'op_rate',
     });
+    await expect(client.get(endpoint, { page: 2 })).rejects.toMatchObject({ statusCode: 429 });
+    await expect(client.submitScaOtp('123456', 'op_rate')).resolves.toEqual({ page: '1' });
+  });
+
+  it('does not queue a request when a 429 has no matching pending operation', async () => {
+    allowLogin();
+    server.use(http.get(`${BASE_URL}/employee/test-report`, () =>
+      HttpResponse.json({ operation_id: 'unknown', otp_channel: 'sms' }, { status: 429 })));
+
+    await expect(client.get('/employee/test-report')).rejects.toMatchObject({ statusCode: 429 });
+    await expect(client.submitScaOtp('123456', 'unknown')).rejects.toThrow(/No pending SCA operation/);
   });
 
   it('redacts account_number and verification_code in write dry-runs without hiding company_id or shipping_address', async () => {

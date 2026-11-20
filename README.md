@@ -31,7 +31,7 @@ npm run build
 }
 ```
 
-The token file is written with mode `0600`.
+The token file is written with mode `0600` and is bound to the configured email and API URL. Use a separate token file for each account. Existing files without account information trigger a fresh login.
 
 ## First login
 
@@ -61,7 +61,9 @@ If renew fails, the client logs in with `{email, password, user_agent_token}`. T
 
 ## Errors and query strings
 
-Failed calls include the HTTP status and the parsed body (`status`, `body`, and the same details in `error`). A 401 that is not an SCA challenge, including one that remains after a successful refresh, is returned as that error. It does not start a new login.
+Failed API calls generally include the HTTP status and the parsed body (`status`, `body`, and the same details in `error`). If a request still returns 401 after a successful refresh, the tool returns the endpoint's error.
+
+Login, device trust, and SCA verification return an error status without the upstream body to keep credentials out of tool results.
 
 Every GET tool accepts an optional `query` object of strings, numbers, and booleans. Filter keys are literal, for example `{ "filters[name]": "pharmacy", "page": 1 }`. Descriptions name the query keys the bundle uses. `coverflex_get_employee_welfare_allocations_count` takes `status` as its own argument. The parameter is required. The known value is `pending_invoice` (what the web app sends). Other statuses are not documented and are passed through. `/v2/employee/cms/query` needs `query` (GROQ), `actor`, `language` (for example `pt-PT`), and `market` (for example `pt`). A live call with those four parameters succeeds.
 
@@ -82,6 +84,8 @@ Every write tool has `readOnlyHint: false`. Deletes, cancels, opt-outs, and card
 `confirm` must be `true` or the tool returns a dry-run preview of the method, path, fields, and file names. It does not send the request.
 
 Bodies marked **derived** are validated with zod from the bundle's request builder. **derived_partial** and **unverified** bodies are passed through as a `body` object and the description says the shape is partial or unverified.
+
+For form submissions, use `body` for JSON without attachments. For multipart submissions, pass the serialized form values in `fields.payload` and the attachments in `files`.
 
 ## SCA
 
@@ -104,6 +108,8 @@ Any authenticated call can return 401 with `WWW-Authenticate` containing `SCA`, 
 ```
 
 That calls `POST /employee/sca/authenticate` with `{ "action", "otp", "operation_id" }` and replays the original request with `x-coverflex-sca-token: Bearer <token>`. The web app does not call `/employee/sca/send-otp`. To ask for a new code, repeat the original tool call.
+
+If Coverflex reports a pending code that the server cannot match to the original request, wait for it to expire before retrying. A write's SCA token is used only to replay the saved request.
 
 `coverflex_sca_submit_otp` is registered even when writes are disabled, because a read such as transaction history can require SCA. It sends immediately: there is no confirm flag and no dry-run.
 
@@ -128,6 +134,8 @@ The order's `product.rules` (`receipt_tax_number` / `receipt_tax_number_type`, f
 
 If the PUT returns 409 and `errors.status` includes `pending_orders`, the tool stops and tells you. Call it again with the same `order_id` and `confirm_reimbursement_creation: true`. That flag is never set on its own.
 
+When an upload succeeds and the PUT fails or requires SCA, the response includes the draft's `order_id`. Check the order status before retrying if the PUT outcome is uncertain. To retry the PUT or resend its SCA code, supply that ID to skip the upload.
+
 ```json
 {
   "category": "health-wellbeing",
@@ -146,6 +154,7 @@ Helpers that already exist as reads: `GET /employee/reimbursements/reimbursable-
 
 ## Not exposed
 
+- Raw credential endpoints for login, renew, device trust, SCA verification, registration, and SSO. Login and SCA have dedicated OTP tools, while registration and SSO are handled in Coverflex.
 - `POST /employee/cards/:id/sensitive-details` and `POST /employee/cards/:id/sensitive-pin` (PAN, CVV, PIN)
 - `POST /employee/card/:cardId/pin` and the unused PIN one-time-token / legacy PIN-set paths
 - `POST /employee/payments/methods/setup` and `POST /employee/payments/methods/:paymentMethodId/payment-request` (Stripe.js in the browser)

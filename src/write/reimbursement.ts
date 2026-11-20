@@ -7,7 +7,7 @@ import {
   type FormFilePart,
 } from '../api/client.js';
 import type { NeedsConfirmationResult, ScaRequiredResult, ToolFailure, ToolSuccess } from '../types/write.js';
-import { apiFailure, scaResult } from './results.js';
+import { apiFailure, scaResult, toolFailure } from './results.js';
 import {
   InputError,
   assertDateNotFuture,
@@ -172,7 +172,7 @@ export async function submitReimbursement(
   let invoiceFiles: FormFilePart[] = [];
   let supportFiles: FormFilePart[] = [];
   try {
-    invoiceFiles = await loadFiles(input.files, 'files[]');
+    if (!input.order_id) invoiceFiles = await loadFiles(input.files, 'files[]');
     supportFiles = await loadFiles(input.support_files, 'support_files[]');
   } catch (error) {
     if (error instanceof InputError) return { ok: false, error: error.message };
@@ -181,8 +181,8 @@ export async function submitReimbursement(
 
   if (!confirmed(input as unknown as Record<string, unknown>)) {
     return dryRun({
-      method: 'POST then PUT',
-      path: `/employee/orders/reimbursements/${input.category}`,
+      method: input.order_id ? 'PUT' : 'POST then PUT',
+      path: `/employee/orders/reimbursements/${input.category}${input.order_id ? `/${input.order_id}` : ''}`,
       content_type: 'multipart/form-data',
       headers: ['Idempotency-Key'],
       fields: fieldMap(fields),
@@ -222,8 +222,8 @@ export async function submitReimbursement(
         path: `/employee/orders/reimbursements/${encodeURIComponent(input.category)}/files`,
         formFiles: invoiceFiles.map((file) => ({ ...file, name: 'files[]' })),
       });
-      orderId = uploaded.order_id;
-      if (!orderId) return { ok: false, error: 'Upload did not return order_id' };
+      orderId = uploaded?.order_id;
+      if (typeof orderId !== 'string' || !orderId) return { ok: false, error: 'Upload did not return order_id' };
     } catch (error) {
       if (error instanceof CoverflexSCARequiredError) return scaResult(error);
       if (error instanceof CoverflexAPIError) {
@@ -261,7 +261,7 @@ export async function submitReimbursement(
     return {
       ok: true,
       data: {
-        order_id: updated.order?.id || orderId,
+        order_id: updated?.order?.id || orderId,
         category: input.category,
         // invoice_number and vat_amount are PUT fields, not files[] fields.
         // vat_amount.amount is integer cents, the same unit as amount[amount].
@@ -269,11 +269,11 @@ export async function submitReimbursement(
           invoice_number: input.invoice_number ?? null,
           vat_amount: checked.vatCents === undefined ? null : { amount: checked.vatCents, currency: 'EUR' },
         },
-        order: updated.order ?? null,
+        order: updated?.order ?? null,
       },
     };
   } catch (error) {
-    if (error instanceof CoverflexSCARequiredError) return scaResult(error);
+    if (error instanceof CoverflexSCARequiredError) return { ...scaResult(error), order_id: orderId };
     if (pendingOrders(error)) {
       return {
         needs_confirmation: true,
@@ -283,10 +283,10 @@ export async function submitReimbursement(
         message: 'Coverflex returned pending_orders. Resubmit with the same order_id and confirm_reimbursement_creation: true. The flag was not set automatically.',
       };
     }
-    if (error instanceof CoverflexAPIError) {
-      return apiFailure(error, `Reimbursement update failed (${error.statusCode}): ${JSON.stringify(error.response)}`);
-    }
-    throw error;
+    const failure = error instanceof CoverflexAPIError
+      ? apiFailure(error, `Reimbursement update failed (${error.statusCode}): ${JSON.stringify(error.response)}`)
+      : toolFailure(error);
+    return { ...failure, order_id: orderId };
   }
 }
 

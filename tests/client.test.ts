@@ -202,6 +202,8 @@ describe('CoverflexClient', () => {
 
       const savedTokens = JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'));
       expect(savedTokens).toEqual({
+        email: 'test@example.com',
+        baseUrl: BASE_URL,
         token: 'rotated',
         refresh_token: 'rotated_refresh',
         user_agent_token: 'ua_token_789',
@@ -321,8 +323,43 @@ describe('CoverflexClient', () => {
   });
 
   describe('token persistence', () => {
+    it.each([
+      ['unbound', {}],
+      ['another email', { email: 'other@example.com', baseUrl: BASE_URL }],
+      ['another API', { email: 'test@example.com', baseUrl: 'https://example.invalid/api' }],
+    ])('starts a new login for tokens from %s', async (_label, owner) => {
+      await fs.writeFile(tokenFilePath, JSON.stringify({
+        ...owner,
+        token: 'old_token',
+        refresh_token: 'old_refresh',
+        user_agent_token: 'old_device',
+      }), { mode: 0o644 });
+
+      server.use(
+        http.post(`${BASE_URL}/employee/sessions`, async ({ request }) => {
+          expect(await request.json()).toEqual({ email: 'test@example.com', password: 'password123' });
+          return HttpResponse.json({ token: 'new_token', refresh_token: 'new_refresh' }, { status: 201 });
+        }),
+        http.get(`${BASE_URL}/employee/company`, ({ request }) => {
+          expect(request.headers.get('Authorization')).toBe('Bearer new_token');
+          return HttpResponse.json({ id: 'company' });
+        }),
+      );
+
+      await expect(client.get('/employee/company')).resolves.toEqual({ id: 'company' });
+      expect((await fs.stat(tokenFilePath)).mode & 0o777).toBe(0o600);
+      expect(JSON.parse(await fs.readFile(tokenFilePath, 'utf-8'))).toEqual({
+        email: 'test@example.com',
+        baseUrl: BASE_URL,
+        token: 'new_token',
+        refresh_token: 'new_refresh',
+      });
+    });
+
     it('should load existing tokens from file', async () => {
       const tokens = {
+        email: 'test@example.com',
+        baseUrl: BASE_URL,
         token: 'saved_token',
         refresh_token: 'saved_refresh',
         user_agent_token: 'saved_ua',

@@ -2,6 +2,7 @@ export interface ScaRequiredResult {
   sca_required: true;
   action: string;
   operation_id: string;
+  order_id?: string;
   server_operation_id?: string;
   otp_channel?: string;
   send_to?: string;
@@ -24,6 +25,7 @@ export interface ToolFailure {
   ok: false;
   error: string;
   status?: number;
+  order_id?: string;
   body?: unknown;
   otp_required?: boolean;
   otp_channel?: string;

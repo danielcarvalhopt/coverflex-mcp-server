@@ -1,5 +1,7 @@
+import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
-import { dirname } from 'path';
+import { dirname, join } from 'path';
+import { isDeepStrictEqual } from 'util';
 import type {
   AuthTokens,
   LoginResponse202,
@@ -94,17 +96,11 @@ export interface OutboundRequest {
 }
 
 interface PendingScaOperation {
-  key: string;
   action: string;
   serverOperationId?: string;
-  method: string;
-  path: string;
-  query?: OutboundRequest['query'];
-  headers?: Record<string, string>;
-  jsonBody?: unknown;
-  formFields?: FormFieldPart[];
-  formFiles?: FormFilePart[];
+  request: OutboundRequest;
   expiresAt: number;
+  verifying: boolean;
 }
 
 interface ParsedSca {
@@ -115,6 +111,8 @@ interface ParsedSca {
   status: number;
 }
 
+type SessionRecovery = 'renewed' | 'logged_in' | 'otp_required' | 'failed';
+
 export class CoverflexClient {
   private email: string;
   private password: string;
@@ -124,6 +122,8 @@ export class CoverflexClient {
   private channel: string;
   private language: string;
   private tokens: AuthTokens | null = null;
+  private sessionLock = Promise.resolve();
+  private sessionRecovery?: Promise<SessionRecovery>;
   private pendingOTP: LoginResponse202 | null = null;
   /**
    * A login that can send an SMS runs at most once per process.
@@ -147,10 +147,19 @@ export class CoverflexClient {
     this.language = config.language || 'en';
   }
 
-  async initialize(): Promise<'success' | 'otp_required'> {
-    await this.loadTokens();
-    if (this.tokens?.token) return 'success';
+  initialize(): Promise<'success' | 'otp_required'> {
+    return this.withSessionLock(() => this.initializeSession());
+  }
+
+  private withSessionLock<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.sessionLock.then(operation);
+    this.sessionLock = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
+  private async initializeSession(): Promise<'success' | 'otp_required'> {
     if (this.pendingOTP) return 'otp_required';
+    if (this.tokens?.token) return 'success';
     if (this.smsLoginConsumed) {
       throw new CoverflexAPIError(
         'session expired, OTP may be required. No new login was started, so no extra SMS was sent. Call coverflex_submit_otp with the latest code.',
@@ -158,6 +167,8 @@ export class CoverflexClient {
         null
       );
     }
+    await this.loadTokens();
+    if (this.tokens?.token) return 'success';
     if (!this.tokens?.user_agent_token) this.smsLoginConsumed = true;
     return this.login();
   }
@@ -165,7 +176,14 @@ export class CoverflexClient {
   private async loadTokens(): Promise<void> {
     try {
       const data = await fs.readFile(this.tokenFilePath, 'utf-8');
-      this.tokens = JSON.parse(data);
+      const saved = JSON.parse(data) as Partial<AuthTokens> & { email?: string; baseUrl?: string } | null;
+      if (saved?.email !== this.email || saved.baseUrl !== this.baseUrl) return;
+      if (typeof saved.token !== 'string' || !saved.token || typeof saved.refresh_token !== 'string' || !saved.refresh_token) return;
+      this.tokens = {
+        token: saved.token,
+        refresh_token: saved.refresh_token,
+        user_agent_token: typeof saved.user_agent_token === 'string' ? saved.user_agent_token : undefined,
+      };
     } catch {
       // Keep whatever is already in memory. A missing file is not a logout.
     }
@@ -175,9 +193,14 @@ export class CoverflexClient {
     this.tokens = tokens;
     const dir = dirname(this.tokenFilePath);
     await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(this.tokenFilePath, JSON.stringify(tokens, null, 2), {
-      mode: 0o600,
-    });
+    const tempPath = join(dir, `.coverflex-${randomUUID()}-tokens.json`);
+    try {
+      const saved = { ...tokens, email: this.email, baseUrl: this.baseUrl };
+      await fs.writeFile(tempPath, JSON.stringify(saved, null, 2), { mode: 0o600, flag: 'wx' });
+      await fs.rename(tempPath, this.tokenFilePath);
+    } finally {
+      await fs.unlink(tempPath).catch(() => undefined);
+    }
   }
 
   private getHeaders(includeAuth: boolean = true, scaToken?: string): Record<string, string> {
@@ -227,8 +250,7 @@ export class CoverflexClient {
       if (!parsed) {
         throw new CoverflexAPIError(
           'Login succeeded but the token body could not be parsed',
-          response.status,
-          body
+          response.status
         );
       }
       await this.applySession(parsed.token, parsed.refresh_token);
@@ -245,13 +267,16 @@ export class CoverflexClient {
 
     throw new CoverflexAPIError(
       `Login failed with status ${response.status}`,
-      response.status,
-      body
+      response.status
     );
   }
 
-  async submitOTP(otp: string): Promise<void> {
-    await this.loadTokens();
+  submitOTP(otp: string): Promise<void> {
+    return this.withSessionLock(() => this.verifyLoginOtp(otp));
+  }
+
+  private async verifyLoginOtp(otp: string): Promise<void> {
+    if (!this.tokens) await this.loadTokens();
     const payload = {
       email: this.email,
       password: this.password,
@@ -264,13 +289,13 @@ export class CoverflexClient {
       body: JSON.stringify(payload),
     });
 
+    const body = await this.readBody(response);
     if (response.status === 201) {
-      const parsed = this.parseSessionTokens(await response.json());
+      const parsed = this.parseSessionTokens(body);
       if (!parsed) {
         throw new CoverflexAPIError(
           'OTP submission failed with status 201',
-          201,
-          null
+          201
         );
       }
       await this.applySession(parsed.token, parsed.refresh_token);
@@ -279,16 +304,15 @@ export class CoverflexClient {
       return;
     }
 
-    const failure = await this.readBody(response);
     throw new CoverflexAPIError(
       `OTP submission failed with status ${response.status}`,
-      response.status,
-      failure
+      response.status
     );
   }
 
   async trustUserAgent(): Promise<void> {
-    if (!this.tokens?.token) {
+    const session = this.tokens;
+    if (!session?.token) {
       throw new Error('Not authenticated. Call login() first.');
     }
 
@@ -301,11 +325,15 @@ export class CoverflexClient {
       }
     );
 
+    const body = await this.readBody(response);
     if (response.status === 201) {
-      const data = await response.json() as TrustUserAgentResponse;
+      const data = body as Partial<TrustUserAgentResponse> | null;
+      if (typeof data?.user_agent_token !== 'string' || !data.user_agent_token) {
+        throw new CoverflexAPIError('Trust user agent did not return a device token', 201);
+      }
       await this.saveTokens({
-        token: data.token || this.tokens!.token,
-        refresh_token: data.refresh_token || this.tokens!.refresh_token,
+        token: this.firstString(data.token) ?? session.token,
+        refresh_token: this.firstString(data.refresh_token) ?? session.refresh_token,
         user_agent_token: data.user_agent_token,
       });
       return;
@@ -313,8 +341,7 @@ export class CoverflexClient {
 
     throw new CoverflexAPIError(
       `Trust user agent failed with status ${response.status}`,
-      response.status,
-      await response.text()
+      response.status
     );
   }
 
@@ -353,11 +380,18 @@ export class CoverflexClient {
    * Renew, then a trusted-device login. The trusted login sends no SMS when it
    * returns 201. A 202 is the SMS, and it counts against the one-SMS guard.
    */
-  private async recoverSession(): Promise<'renewed' | 'logged_in' | 'otp_required' | 'failed'> {
-    if (await this.tryRenew()) return 'renewed';
-    if (!this.tokens?.user_agent_token || this.smsLoginConsumed) return 'failed';
-    const result = await this.login();
-    return result === 'otp_required' ? 'otp_required' : 'logged_in';
+  private recoverSession(previousTokens: AuthTokens | null): Promise<SessionRecovery> {
+    this.sessionRecovery ??= this.withSessionLock<SessionRecovery>(async () => {
+      if (this.pendingOTP) return 'otp_required';
+      if (this.tokens !== previousTokens && this.tokens?.token) return 'renewed';
+      if (await this.tryRenew()) return 'renewed';
+      if (!this.tokens?.user_agent_token || this.smsLoginConsumed) return 'failed';
+      const result = await this.login();
+      return result === 'otp_required' ? 'otp_required' : 'logged_in';
+    }).finally(() => {
+      this.sessionRecovery = undefined;
+    });
+    return this.sessionRecovery;
   }
 
   private parseSessionTokens(body: unknown): { token: string; refresh_token: string } | null {
@@ -417,32 +451,26 @@ export class CoverflexClient {
    * submitScaOtp() verifies the code and replays that request.
    */
   async call<T>(spec: OutboundRequest, retried = false): Promise<T> {
-    if (this.pendingOTP && !retried) {
-      throw this.otpError();
-    }
-    if (!this.tokens?.token) {
-      const auth = await this.initialize();
-      if (auth === 'otp_required' || !this.tokens?.token) {
-        throw this.otpError();
-      }
-    }
+    const auth = await this.initialize();
+    if (auth === 'otp_required' || !this.tokens?.token) throw this.otpError();
 
     let renewedThisCall = false;
     if (!retried && this.accessTokenExpiringSoon()) {
-      const recovered = await this.recoverSession();
+      const recovered = await this.recoverSession(this.tokens);
       if (recovered === 'otp_required' || !this.tokens?.token) throw this.otpError();
       renewedThisCall = recovered === 'renewed' || recovered === 'logged_in';
     }
 
+    const requestTokens = this.tokens;
     const response = await this.executeFetch(spec);
     const data = await this.readBody(response);
-    const sca = this.detectSca(response, data, spec);
+    const sca = this.detectSca(response, data, spec.skipSca);
     if (sca) {
       throw this.rememberSca(spec, sca);
     }
 
     if (response.status === 401 && !retried && !renewedThisCall) {
-      const recovered = await this.recoverSession();
+      const recovered = await this.recoverSession(requestTokens);
       if (recovered === 'otp_required') throw this.otpError();
       if (recovered === 'renewed' || recovered === 'logged_in') {
         return this.call<T>(spec, true);
@@ -473,16 +501,17 @@ export class CoverflexClient {
    */
   async submitScaOtp(otp: string, operationKey?: string): Promise<unknown> {
     this.prunePendingSca();
-    let pending: PendingScaOperation | undefined;
-    if (operationKey) {
-      pending = this.pendingSca.get(operationKey);
-    } else if (this.pendingSca.size === 1) {
-      pending = [...this.pendingSca.values()][0];
-    } else {
+    if (!operationKey && this.pendingSca.size > 1) {
       throw new Error('operation_id is required when more than one SCA challenge is pending');
     }
+    const key = operationKey ?? this.pendingSca.keys().next().value;
+    if (!key) throw new Error('No pending SCA operation. It may have expired.');
+    const pending = this.pendingSca.get(key);
     if (!pending) {
       throw new Error('No pending SCA operation for that id. It may have expired.');
+    }
+    if (pending.verifying) {
+      throw new Error('This SCA operation is already being verified.');
     }
 
     const authBody: Record<string, string> = {
@@ -493,28 +522,30 @@ export class CoverflexClient {
       authBody.operation_id = pending.serverOperationId;
     }
 
-    const verified = await this.call<{ token?: string }>({
-      method: 'POST',
-      path: '/employee/sca/authenticate',
-      jsonBody: authBody,
-      skipSca: true,
-    });
-    if (!verified?.token) {
-      throw new Error('SCA authenticate did not return a token');
+    pending.verifying = true;
+    let verified: { token?: string };
+    try {
+      verified = await this.call({
+        method: 'POST',
+        path: '/employee/sca/authenticate',
+        jsonBody: authBody,
+        skipSca: true,
+      });
+    } catch (error) {
+      if (error instanceof CoverflexAPIError) {
+        throw new CoverflexAPIError(`SCA verification failed with status ${error.statusCode}`, error.statusCode);
+      }
+      throw error;
+    } finally {
+      pending.verifying = false;
     }
 
-    this.scaTokens.set(pending.path, verified.token);
-    this.pendingSca.delete(pending.key);
-    return this.call({
-      method: pending.method,
-      path: pending.path,
-      jsonBody: pending.jsonBody,
-      formFields: pending.formFields,
-      formFiles: pending.formFiles,
-      headers: pending.headers,
-      query: pending.query,
-      scaToken: verified.token,
-    });
+    if (typeof verified?.token !== 'string' || !verified.token) {
+      throw new Error('SCA authenticate did not return a token');
+    }
+    if (pending.request.method === 'GET') this.scaTokens.set(pending.request.path, verified.token);
+    this.pendingSca.delete(key);
+    return this.call({ ...pending.request, scaToken: verified.token });
   }
 
   async get<T>(path: string, query?: OutboundRequest['query']): Promise<T> {
@@ -533,7 +564,7 @@ export class CoverflexClient {
 
     const hasForm = (spec.formFields?.length ?? 0) > 0 || (spec.formFiles?.length ?? 0) > 0;
     const headers = this.getHeaders(true, spec.scaToken);
-    if (!spec.scaToken && !spec.skipSca) {
+    if (spec.method === 'GET' && !spec.scaToken && !spec.skipSca) {
       const stored = this.scaTokens.get(spec.path);
       if (stored) {
         headers['x-coverflex-sca-token'] = stored.startsWith('Bearer ') ? stored : `Bearer ${stored}`;
@@ -585,8 +616,8 @@ export class CoverflexClient {
     }
   }
 
-  private detectSca(response: Response, data: unknown, spec: OutboundRequest): ParsedSca | null {
-    if (spec.skipSca) return null;
+  private detectSca(response: Response, data: unknown, skipSca?: boolean): ParsedSca | null {
+    if (skipSca) return null;
     const www = response.headers.get('WWW-Authenticate');
     const claim = www?.match(/claim=(\w+)/)?.[1];
     const body = data && typeof data === 'object' ? data as Record<string, unknown> : {};
@@ -605,10 +636,9 @@ export class CoverflexClient {
     }
 
     if (response.status === 429 && otpChannel) {
-      const previous = [...this.pendingSca.values()].find((item) => item.path === spec.path);
       return {
-        action: claim || previous?.action || 'resend',
-        operation_id: operationId || previous?.serverOperationId,
+        action: claim || '',
+        operation_id: operationId,
         otp_channel: otpChannel,
         send_to: sendTo,
         status: 429,
@@ -618,27 +648,39 @@ export class CoverflexClient {
   }
 
   private rememberSca(spec: OutboundRequest, sca: ParsedSca): CoverflexSCARequiredError {
-    const key = sca.operation_id || `claim:${sca.action}`;
-    this.pendingSca.set(key, {
-      key,
+    this.prunePendingSca();
+    let key: string | undefined = sca.operation_id || `claim:${sca.action}`;
+    if (sca.status === 429 && !sca.operation_id) {
+      const matches = [...this.pendingSca].filter(([, pending]) =>
+        (!sca.action || sca.action === pending.action) && this.sameScaRequest(pending.request, spec));
+      key = matches.length === 1 ? matches[0][0] : undefined;
+    }
+    const existing = key ? this.pendingSca.get(key) : undefined;
+    if (existing && ((sca.action && sca.action !== existing.action) || !this.sameScaRequest(existing.request, spec))) {
+      throw new CoverflexAPIError('The SCA challenge belongs to a different request. Finish that request before trying again.', sca.status);
+    }
+    if (!key || (!existing && sca.status === 429)) {
+      throw new CoverflexAPIError(
+        'Coverflex reports a pending SCA code but it could not be matched to a request. Wait for it to expire and try again.',
+        429
+      );
+    }
+
+    const pending = existing ?? {
       action: sca.action,
       serverOperationId: sca.operation_id,
-      method: spec.method,
-      path: spec.path,
-      query: spec.query,
-      headers: spec.headers,
-      jsonBody: spec.jsonBody,
-      formFields: spec.formFields,
-      formFiles: spec.formFiles,
+      request: spec,
       expiresAt: Date.now() + this.scaTtlMs,
-    });
-    this.prunePendingSca();
+      verifying: false,
+    };
+    if (sca.status === 401) pending.expiresAt = Date.now() + this.scaTtlMs;
+    this.pendingSca.set(key, pending);
 
     const challenge: SCAChallenge = {
-      operation_id: sca.operation_id || '',
+      operation_id: pending.serverOperationId || '',
       otp_channel: sca.otp_channel || '',
       send_to: sca.send_to || '',
-      action: sca.action,
+      action: pending.action,
     };
     const error = new CoverflexSCARequiredError(
       sca.status === 429
@@ -646,7 +688,6 @@ export class CoverflexClient {
         : 'Strong Customer Authentication required. Submit the code with coverflex_sca_submit_otp.',
       challenge
     );
-    error.action = sca.action;
     error.method = spec.method;
     error.path = spec.path;
     error.httpStatus = sca.status;
@@ -655,10 +696,19 @@ export class CoverflexClient {
     return error;
   }
 
+  private sameScaRequest(left: OutboundRequest, right: OutboundRequest): boolean {
+    const payload = ({ method, path, query, jsonBody, formFields, formFiles, headers }: OutboundRequest) => ({
+      method, path, query, jsonBody, formFields, formFiles,
+      // A resend gets a new generated key. Replay always keeps the original.
+      headers: Object.fromEntries(Object.entries(headers ?? {}).filter(([key]) => key.toLowerCase() !== 'idempotency-key')),
+    });
+    return isDeepStrictEqual(payload(left), payload(right));
+  }
+
   private prunePendingSca(): void {
     const now = Date.now();
     for (const [key, pending] of this.pendingSca) {
-      if (pending.expiresAt <= now) this.pendingSca.delete(key);
+      if (!pending.verifying && pending.expiresAt <= now) this.pendingSca.delete(key);
     }
   }
 
