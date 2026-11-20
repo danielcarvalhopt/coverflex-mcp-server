@@ -34,7 +34,10 @@ if [[ "$candidate" != "$revision" || -n $(git status --porcelain --untracked-fil
   printf 'Build the sandbox image from this clean checkout before using production credentials.\n' >&2
   exit 2
 fi
+account=$(printf '%s' "$COVERFLEX_EMAIL" | shasum -a 256 | cut -c1-24)
+relay="coverflex-relay-$account-$$-$RANDOM"
 if [[ "$mode" == stdio ]]; then
+  state=$(persistent_session_volume "$account" "${COVERFLEX_SESSION_SLOT:-default}")
   password=$(/usr/bin/security find-generic-password -s coverflex-mcp -a "$COVERFLEX_EMAIL" -w 2>/dev/null) || {
     printf 'Add the coverflex-mcp password for this account in macOS Keychain Access.\n' >&2
     exit 2
@@ -43,12 +46,7 @@ if [[ "$mode" == stdio ]]; then
     printf 'The Keychain item is empty or incompatible with the launcher.\n' >&2
     exit 2
   fi
-fi
-
-account=$(printf '%s' "$COVERFLEX_EMAIL" | shasum -a 256 | cut -c1-24)
-relay="coverflex-relay-$account-$$-$RANDOM"
-state="coverflex-state-$account"
-if [[ "$mode" == validate ]]; then
+else
   state="coverflex-validation-$account-$$-$RANDOM"
 fi
 gateway=''

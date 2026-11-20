@@ -4,6 +4,15 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source sandbox/container-flags.sh
 
+account=abcdef012345abcdef012345
+[[ $(persistent_session_volume "$account" default) == "coverflex-state-$account" ]]
+[[ $(persistent_session_volume "$account" recovery-1) == "coverflex-state-$account-recovery-1" ]]
+[[ $(persistent_session_volume 012345abcdef012345abcdef recovery-1) != "$(persistent_session_volume "$account" recovery-1)" ]]
+if persistent_session_volume "$account" '../outside' 2>/dev/null; then
+  printf 'Invalid recovery slot was accepted.\n' >&2
+  exit 1
+fi
+
 image=${1:-${COVERFLEX_IMAGE:-coverflex-mcp:local}}
 image_id=$(docker image inspect "$image" --format '{{.Id}}')
 tmp=$(mktemp -d /tmp/coverflex-sandbox-tests.XXXXXXXX)

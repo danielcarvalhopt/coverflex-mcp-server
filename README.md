@@ -191,7 +191,7 @@ npm run validate:final
 
 This runs the automated checks, audit and isolation test before the live stage. Use `npm run validate:live` to rerun just the live stage. The sandbox prompts for the password and OTPs without echo, uses an isolated temporary session, checks login and refresh, and reads balances, movements, and reimbursements. It exercises SCA if Coverflex challenges the read. The reimbursement preview uses a synthetic attachment. Business writes and device trust are blocked. The launcher exports only sanitized outcomes and the Git revision under `validation-reports/`. A check that could not be exercised is reported separately and leaves the run incomplete.
 
-If a session may be compromised, stop the launcher, revoke the affected session through Coverflex or its support channel, and review diagnostics by request ID without copying credentials or attachments. Restart only after remediation, in read-only mode from a reviewed image. Check the order status in Coverflex before retrying any write with an uncertain outcome.
+If a session may be compromised, stop the launcher, revoke the affected session through Coverflex or its support channel, and review diagnostics by request ID without copying credentials or attachments. Update the Keychain item if the password changed. After remediation, set `COVERFLEX_SESSION_SLOT` in the MCP configuration to a new label such as `recovery-1` and restart from a reviewed image. A new label opens a fresh read-only session without reusing or deleting the previous account's cached tokens. Keep that label on subsequent launches. Check the order status in Coverflex before retrying any write with an uncertain outcome.
 
 ## Commits
 
