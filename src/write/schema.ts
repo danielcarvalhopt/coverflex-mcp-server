@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v4';
 import type { SpecField, WriteSpecEntry } from './spec.js';
 
 export type BodyMode = 'none' | 'typed' | 'passthrough' | 'multipart';
@@ -8,6 +8,13 @@ export interface BodyPlan {
   note: string;
   schema?: z.ZodTypeAny;
   jsonAlternative?: boolean;
+}
+
+export function bodyInputSchema(schema?: z.ZodTypeAny): Record<string, unknown> {
+  if (!schema) return { type: 'object' };
+  const json = z.toJSONSchema(schema, { target: 'draft-7', io: 'input', unrepresentable: 'any' });
+  delete json.$schema;
+  return json;
 }
 
 const SIMPLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;

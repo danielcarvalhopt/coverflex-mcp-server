@@ -4,6 +4,8 @@ Generated from `docs/source/endpoints_table_2a01.md`, `docs/parsed-endpoints.jso
 
 ## Reads
 
+These counts describe the inventory. By default the MCP enables only tools with recorded verification for the configured market. The `coverflex_tool_catalog` tool and `docs/tool-verifications.json` document verification status and dates.
+
 - GET rows parsed: **127**
 - Excluded: **11** (pre-hire-offer-flow: 9, security-card-secrets: 2)
 - Read tools: **116**
@@ -146,7 +148,7 @@ Generated from `docs/source/endpoints_table_2a01.md`, `docs/parsed-endpoints.jso
 
 ## Writes
 
-Write tools are registered only when `COVERFLEX_ENABLE_WRITES=true`. Every write requires `confirm: true`; otherwise the tool returns a dry-run preview. `coverflex_submit_reimbursement` is an extra high-level tool and is not a separate source row.
+Write tools require `COVERFLEX_ENABLE_WRITES=true` and a group selected in `COVERFLEX_WRITE_GROUPS`. `confirm: true` requests interactive approval; omitting it returns a dry-run preview. `coverflex_submit_reimbursement` is an extra high-level tool and is not a separate source row.
 
 | Method | Path | Tool or exclusion | Body |
 |---|---|---|---|

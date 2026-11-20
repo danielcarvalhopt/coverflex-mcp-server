@@ -1,12 +1,16 @@
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
+import type { JsonSchemaType, JsonSchemaValidator } from '@modelcontextprotocol/sdk/validation';
 import { type CoverflexClient } from '../api/client.js';
+import { approvalWriter, type ApproveWrite } from './approval.js';
 import { executeWrite } from './execute.js';
 import { listReimbursements } from './lists.js';
 import { submitReimbursement } from './reimbursement.js';
-import { toolFailure } from './results.js';
-import { describeFields, planBody } from './schema.js';
+import { classifyFailure, toolFailure } from './results.js';
+import { bodyInputSchema, describeFields, planBody } from './schema.js';
+import { toolPolicy, verificationStatus, writeGroup, type ToolPolicy, type WriteGroup } from './policy.js';
 import {
   isDestructive,
   moneyWarning,
@@ -27,6 +31,8 @@ export interface ToolDefinition {
     type: 'object';
     properties: Record<string, unknown>;
     required?: string[];
+    additionalProperties?: boolean;
+    oneOf?: Record<string, unknown>[];
   };
   annotations?: {
     readOnlyHint?: boolean;
@@ -34,6 +40,7 @@ export interface ToolDefinition {
     idempotentHint?: boolean;
     openWorldHint?: boolean;
   };
+  _meta?: Record<string, unknown>;
 }
 
 interface ReadEndpoint {
@@ -47,9 +54,11 @@ interface ReadEndpoint {
 
 const fileSchema = {
   type: 'object',
+  additionalProperties: false,
+  oneOf: [{ required: ['path'] }, { required: ['base64'] }],
   properties: {
-    path: { type: 'string', description: 'Local file path' },
-    base64: { type: 'string', description: 'Base64 contents, if there is no local path' },
+    path: { type: 'string', minLength: 1, description: 'Local file path' },
+    base64: { type: 'string', minLength: 1, description: 'Base64 contents, if there is no local path' },
     filename: { type: 'string' },
     content_type: {
       type: 'string',
@@ -61,7 +70,12 @@ const fileSchema = {
 
 const confirmSchema = {
   type: 'boolean',
-  description: 'Send the request only when true. Omit it, or pass false, to get a dry-run preview.',
+  description: 'Request an interactive approval before execution. Omit it, or pass false, to get a dry-run preview.',
+};
+const pathArgument = { type: 'string', minLength: 1, pattern: '^(?!\\.{1,2}$).+$' };
+const queryArgument = {
+  type: 'object',
+  additionalProperties: { anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }] },
 };
 
 function readToolName(path: string): string {
@@ -169,24 +183,35 @@ function asQuery(value: unknown): Record<string, string | number | boolean | und
   return query;
 }
 
-function readTools(): ToolDefinition[] {
+function readEndpoints(): Map<string, ReadEndpoint> {
   const parsed = JSON.parse(readFileSync(
     join(dirname(fileURLToPath(import.meta.url)), '../../docs/parsed-endpoints.json'),
     'utf-8'
   )) as { endpoints: ReadEndpoint[] };
 
-  return parsed.endpoints
+  return new Map(parsed.endpoints
     .filter((endpoint) => !endpoint.excluded && endpoint.isRead)
-    .map((endpoint) => {
+    .map((endpoint) => [readToolName(endpoint.path), endpoint]));
+}
+
+const endpoints = readEndpoints();
+
+function readTools(): ToolDefinition[] {
+  return [...endpoints].map(([name, endpoint]) => {
       const params = pathParamNames(endpoint.path);
       const properties: Record<string, unknown> = {};
       for (const param of params) {
-        properties[param] = { type: 'string', description: `Path parameter ${param}` };
+        properties[param] = { ...pathArgument, description: `Path parameter ${param}` };
       }
       properties.query = {
-        type: 'object',
+        ...queryArgument,
+        ...(endpoint.path === '/employee/movements' ? {
+          properties: {
+            page: { type: 'integer', minimum: 1 },
+            per_page: { type: 'integer', minimum: 1, maximum: 100 },
+          },
+        } : {}),
         description: 'Optional query string. Values must be strings, numbers, or booleans. Nested filter keys are literal, for example "filters[name]".',
-        additionalProperties: true,
       };
       if (endpoint.path === '/employee/welfare/allocations/count') {
         properties.status = {
@@ -195,7 +220,7 @@ function readTools(): ToolDefinition[] {
         };
       }
       return {
-        name: readToolName(endpoint.path),
+        name,
         description: readDescription(endpoint),
         annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
         inputSchema: {
@@ -216,11 +241,11 @@ function reimbursementTools(): ToolDefinition[] {
       inputSchema: {
         type: 'object',
         properties: {
-          category: { type: 'string', description: 'Benefit slug, for example health-wellbeing or it-education' },
+          category: { ...pathArgument, description: 'Benefit slug, for example health-wellbeing or it-education' },
           files: { type: 'array', items: fileSchema, description: 'Invoice files. Local path or base64.' },
-          order_id: { type: 'string', description: 'Existing draft from a previous upload. Skips step 1.' },
-          amount_euros: { type: 'number', description: 'Euros, up to 2 decimal places. Sent as integer cents.' },
-          purchased_at: { type: 'string', description: 'Invoice date yyyy-MM-dd, not in the future' },
+          order_id: { ...pathArgument, description: 'Existing draft from a previous upload. Skips step 1.' },
+          amount_euros: { type: 'number', exclusiveMinimum: 0, description: 'Euros, up to 2 decimal places. Sent as integer cents.' },
+          purchased_at: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Invoice date yyyy-MM-dd, not in the future' },
           description: { type: 'string' },
           vat_euros: {
             type: 'number',
@@ -254,7 +279,7 @@ function reimbursementTools(): ToolDefinition[] {
       inputSchema: {
         type: 'object',
         properties: {
-          category: { type: 'string' },
+          category: pathArgument,
           files: { type: 'array', items: fileSchema },
           confirm: confirmSchema,
         },
@@ -268,9 +293,9 @@ function reimbursementTools(): ToolDefinition[] {
       inputSchema: {
         type: 'object',
         properties: {
-          category: { type: 'string' },
-          id: { type: 'string', description: 'order_id from the upload step' },
-          amount_cents: { type: 'integer', description: 'Integer cents, greater than 0' },
+          category: pathArgument,
+          id: { ...pathArgument, description: 'order_id from the upload step' },
+          amount_cents: { type: 'integer', minimum: 1, description: 'Integer cents, greater than 0' },
           purchased_at: { type: 'string' },
           description: { type: 'string' },
           vat_cents: { type: 'integer' },
@@ -299,8 +324,8 @@ function reimbursementTools(): ToolDefinition[] {
       inputSchema: {
         type: 'object',
         properties: {
-          category: { type: 'string' },
-          id: { type: 'string' },
+          category: pathArgument,
+          id: pathArgument,
           confirm: confirmSchema,
         },
         required: ['category', 'id'],
@@ -314,12 +339,12 @@ function genericWriteTool(entry: WriteSpecEntry): ToolDefinition {
   const params = pathParamNames(entry.path);
   const properties: Record<string, unknown> = {};
   for (const param of params) {
-    properties[param] = { type: 'string', description: `Path parameter ${param}` };
+    properties[param] = { ...pathArgument, description: `Path parameter ${param}` };
   }
   properties.confirm = confirmSchema;
   if (entry.query) {
     properties.query = {
-      type: 'object',
+      ...queryArgument,
       description: `Optional query string. Bundle hints: ${JSON.stringify(entry.query)}`,
     };
   }
@@ -332,15 +357,22 @@ function genericWriteTool(entry: WriteSpecEntry): ToolDefinition {
   const fieldText = describeFields(entry.body);
   if (plan.mode === 'typed' || plan.mode === 'passthrough' || plan.jsonAlternative) {
     properties.body = {
-      type: 'object',
+      ...bodyInputSchema(plan.schema),
       description: plan.jsonAlternative
         ? 'JSON body for requests without file uploads. Use body alone, or fields and files for multipart.'
         : `${plan.note} ${fieldText}`.trim(),
     };
   }
   if (plan.mode === 'multipart') {
-    properties.fields = { type: 'object', description: `${plan.note} ${fieldText}`.trim() };
-    properties.files = { type: 'array', items: fileSchema };
+    properties.fields = {
+      ...queryArgument,
+      ...(plan.jsonAlternative ? {
+        properties: { payload: { type: 'string', minLength: 1, description: 'JSON-encoded object with the form values.' } },
+        required: ['payload'],
+      } : {}),
+      description: `${plan.note} ${fieldText}`.trim(),
+    };
+    properties.files = { type: 'array', items: fileSchema, ...(plan.jsonAlternative ? { minItems: 1 } : {}) };
   }
   const warning = moneyWarning(entry.method, entry.path);
   let description = `${warning ? `${warning} ` : ''}${entry.method} ${normalizeApiPath(entry.path)} (${entry.key}). ${plan.note}`;
@@ -360,6 +392,12 @@ function genericWriteTool(entry: WriteSpecEntry): ToolDefinition {
       type: 'object',
       properties,
       ...(params.length > 0 ? { required: params } : {}),
+      ...(plan.jsonAlternative ? {
+        oneOf: [
+          { required: ['body'], not: { anyOf: [{ required: ['fields'] }, { required: ['files'] }] } },
+          { required: ['fields', 'files'], not: { required: ['body'] } },
+        ],
+      } : {}),
     },
   };
 }
@@ -370,8 +408,14 @@ const REIMBURSEMENT_KEYS = new Set([
   'EMPLOYEE.ORDERS.REIMBURSEMENTS.CANCEL',
 ]);
 
-export function buildToolDefinitions(enableWrites = writesEnabled()): ToolDefinition[] {
+function allToolDefinitions(): ToolDefinition[] {
   const tools: ToolDefinition[] = [
+    {
+      name: 'coverflex_tool_catalog',
+      description: 'List tools and their verification status for the selected market, including experimental tools that are disabled.',
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      inputSchema: { type: 'object', properties: { market: { type: 'string', pattern: '^[A-Za-z]{2}$' } } },
+    },
     {
       name: 'coverflex_submit_otp',
       description: 'Submit the login OTP after POST /employee/sessions returns 202. Sends immediately: this tool has no confirm flag and no dry-run. Call it only when the code should be submitted.',
@@ -404,8 +448,8 @@ export function buildToolDefinitions(enableWrites = writesEnabled()): ToolDefini
       inputSchema: {
         type: 'object',
         properties: {
-          page: { type: 'integer', description: '1-based page. Default 1.' },
-          per_page: { type: 'integer', description: 'Page size. Default 25.' },
+          page: { type: 'integer', minimum: 1, description: '1-based page. Default 1.' },
+          per_page: { type: 'integer', minimum: 1, maximum: 100, description: 'Page size, at most 100. Default 25.' },
           pocket_id: { type: 'string', description: 'Optional pocket_id query, the same key as GET /employee/movements.' },
           include_order_details: {
             type: 'boolean',
@@ -433,30 +477,99 @@ export function buildToolDefinitions(enableWrites = writesEnabled()): ToolDefini
     ...readTools(),
   ];
 
-  if (!enableWrites) return tools;
-
-  const special = new Set(reimbursementTools().map((tool) => tool.name));
-  tools.push(...reimbursementTools());
-  for (const entry of callableEntries()) {
-    const name = writeToolName(entry.method, entry.path);
-    if (special.has(name) || REIMBURSEMENT_KEYS.has(entry.key)) continue;
+  tools.push(...reimbursementDefinitions);
+  for (const [name, entry] of writeEntries) {
+    if (reimbursementNames.has(name) || REIMBURSEMENT_KEYS.has(entry.key)) continue;
     tools.push(genericWriteTool(entry));
   }
   return tools;
 }
 
+const writeEntries = new Map(callableEntries().map((entry) => [writeToolName(entry.method, entry.path), entry]));
+const reimbursementDefinitions = reimbursementTools();
+const reimbursementNames = new Set(reimbursementDefinitions.map((tool) => tool.name));
+const definitions = new Map(allToolDefinitions().map((tool) => [tool.name, tool]));
+const internalTools = new Set(['coverflex_tool_catalog', 'coverflex_submit_otp', 'coverflex_sca_submit_otp']);
+
+interface DispatchOptions {
+  policy?: ToolPolicy;
+  approve?: ApproveWrite;
+}
+
+function groupFor(name: string): WriteGroup | undefined {
+  if (reimbursementNames.has(name)) return 'reimbursements';
+  const entry = writeEntries.get(name);
+  return entry && writeGroup(entry.method, entry.path);
+}
+
+function availability(name: string, enableWrites: boolean, policy: ToolPolicy) {
+  const group = groupFor(name);
+  if (group && (!enableWrites || !policy.writeGroups.has(group))) return 'WRITE_DISABLED';
+  if (!internalTools.has(name) && !policy.experimental && verificationStatus(name, policy.market).status === 'experimental') {
+    return 'EXPERIMENTAL_DISABLED';
+  }
+  return undefined;
+}
+
+function catalogEntry(name: string, enableWrites: boolean, policy: ToolPolicy) {
+  const disabled = availability(name, enableWrites, policy);
+  return {
+    name,
+    ...(internalTools.has(name)
+      ? { status: 'internal' as const, market: policy.market, last_verified: null }
+      : verificationStatus(name, policy.market)),
+    write_group: groupFor(name),
+    available: disabled === undefined,
+    ...(disabled ? { disabled_reason: disabled } : {}),
+  };
+}
+
+export function buildToolDefinitions(enableWrites = writesEnabled(), policy = toolPolicy()): ToolDefinition[] {
+  return [...definitions.values()].flatMap((tool) => {
+    const item = catalogEntry(tool.name, enableWrites, policy);
+    return item.available ? [{
+      ...tool,
+      inputSchema: { ...tool.inputSchema, additionalProperties: false },
+      _meta: { 'coverflex.dev/catalog': item },
+    }] : [];
+  });
+}
+
+const validators = new Map<string, JsonSchemaValidator<Record<string, unknown>>>();
+const validator = new AjvJsonSchemaValidator();
+
 export async function dispatchTool(
   name: string,
   args: Record<string, unknown>,
   client: CoverflexClient,
-  enableWrites = writesEnabled()
+  enableWrites = writesEnabled(),
+  { policy = toolPolicy(), approve }: DispatchOptions = {},
 ): Promise<unknown> {
+  const definition = definitions.get(name);
+  if (!definition) return { ok: false, code: 'UNKNOWN_TOOL', error: `Unknown tool: ${name}` };
+  const disabled = availability(name, enableWrites, policy);
+  if (disabled) {
+    return { ok: false, code: disabled, error: disabled === 'WRITE_DISABLED'
+      ? 'Enable COVERFLEX_ENABLE_WRITES and select this group in COVERFLEX_WRITE_GROUPS.'
+      : 'This tool is experimental for the selected market. Set COVERFLEX_ENABLE_EXPERIMENTAL=true to enable it.' };
+  }
+  let check = validators.get(name);
+  if (!check) {
+    check = validator.getValidator({ ...definition.inputSchema, additionalProperties: false } as JsonSchemaType);
+    validators.set(name, check);
+  }
+  const checked = check(args);
+  if (!checked.valid) return { ok: false, code: 'INVALID_INPUT', error: checked.errorMessage };
+  if (name === 'coverflex_tool_catalog') {
+    const market = typeof args.market === 'string' ? args.market.toUpperCase() : policy.market;
+    return { ok: true, data: [...definitions.keys()].map((key) => catalogEntry(key, enableWrites, { ...policy, market })) };
+  }
   if (name === 'coverflex_submit_otp') {
     const otp = args.otp;
     if (typeof otp !== 'string' || otp.length === 0) return { ok: false, error: 'otp is required' };
     try {
-      await client.submitOTP(otp);
-      return { ok: true, data: { submitted: true, user_agent_trusted: true } };
+      const trusted = await client.submitOTP(otp);
+      return { ok: true, data: { submitted: true, user_agent_trusted: trusted } };
     } catch (error) {
       return toolFailure(error);
     }
@@ -481,15 +594,8 @@ export async function dispatchTool(
     }
   }
 
-  if (name.startsWith('coverflex_get_')) {
-    const endpoint = readTools().find((tool) => tool.name === name);
-    if (!endpoint) return { ok: false, error: `Unknown tool: ${name}` };
-    const parsed = JSON.parse(readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), '../../docs/parsed-endpoints.json'),
-      'utf-8'
-    )) as { endpoints: ReadEndpoint[] };
-    const match = parsed.endpoints.find((item) => readToolName(item.path) === name && !item.excluded && item.isRead);
-    if (!match) return { ok: false, error: `Unknown tool: ${name}` };
+  const match = endpoints.get(name);
+  if (match) {
     let path = match.path;
     for (const param of pathParamNames(path)) {
       const value = args[param];
@@ -509,15 +615,15 @@ export async function dispatchTool(
     }
   }
 
-  if (!enableWrites) {
-    return { ok: false, error: 'Write tools are disabled. Set COVERFLEX_ENABLE_WRITES=true to register and call them.' };
+  const writer = approvalWriter(client, approve);
+  try {
+    if (name === 'coverflex_submit_reimbursement') {
+      return classifyFailure(await submitReimbursement(writer, args as unknown as Parameters<typeof submitReimbursement>[1]));
+    }
+    const entry = writeEntries.get(name);
+    if (!entry) return { ok: false, code: 'UNKNOWN_TOOL', error: `Unknown tool: ${name}` };
+    return classifyFailure(await executeWrite(entry, args, writer));
+  } catch (error) {
+    return toolFailure(error);
   }
-
-  if (name === 'coverflex_submit_reimbursement') {
-    return submitReimbursement(client, args as unknown as Parameters<typeof submitReimbursement>[1]);
-  }
-
-  const entry = callableEntries().find((item) => writeToolName(item.method, item.path) === name);
-  if (!entry) return { ok: false, error: `Unknown tool: ${name}` };
-  return executeWrite(entry, args, client);
 }

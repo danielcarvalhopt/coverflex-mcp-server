@@ -13,6 +13,7 @@ import { callableEntries, loadWriteSpec, writeToolName } from '../src/write/spec
 
 const BASE_URL = 'https://menhir-api.coverflex.com/api';
 const server = setupServer();
+const approve = { approve: async () => true };
 
 function parseSourceRows(markdown: string): Array<{ methods: string[]; path: string }> {
   const rows: Array<{ methods: string[]; path: string }> = [];
@@ -89,7 +90,7 @@ describe('write coverage against the source table', () => {
     const excluded = loadWriteSpec().filter((entry) => entry.method === 'unknown' || exclusionFor(entry.method, entry.path));
     for (const entry of excluded) {
       const name = writeToolName(entry.method, entry.path);
-      expect(await dispatchTool(name, {}, noNetwork, true)).toEqual({ ok: false, error: `Unknown tool: ${name}` });
+      expect(await dispatchTool(name, {}, noNetwork, true)).toEqual({ ok: false, code: 'UNKNOWN_TOOL', error: `Unknown tool: ${name}` });
     }
   });
 
@@ -140,7 +141,8 @@ describe('generated write tools', () => {
       'coverflex_post_employee_accounts_switch',
       { body: { company_id: 'co_1' } },
       client,
-      true
+      true,
+      approve
     );
     expect(preview).toMatchObject({ dry_run: true, method: 'POST', path: '/employee/accounts/switch' });
 
@@ -148,7 +150,8 @@ describe('generated write tools', () => {
       'coverflex_post_employee_accounts_switch',
       { confirm: true, body: {} },
       client,
-      true
+      true,
+      approve
     );
     expect(invalid).toMatchObject({ ok: false });
   });
@@ -169,11 +172,12 @@ describe('generated write tools', () => {
       'coverflex_post_employee_accounts_switch',
       { confirm: true, body: { company_id: 'co_1' } },
       client,
-      true
+      true,
+      approve
     );
     expect(switched).toEqual({ ok: true, data: { switched: true } });
 
-    const deleted = await dispatchTool('coverflex_delete_employee_card', { confirm: true }, client, true);
+    const deleted = await dispatchTool('coverflex_delete_employee_card', { confirm: true }, client, true, approve);
     expect(deleted).toEqual({ ok: true, data: { deleted: true } });
   });
 
@@ -190,7 +194,8 @@ describe('generated write tools', () => {
       'coverflex_post_employee_networks_establishments_request',
       { confirm: true, body: { name: 'Cafe' } },
       client,
-      true
+      true,
+      approve
     );
     expect(result).toEqual({ ok: true, data: { requested: true } });
   });
@@ -207,8 +212,8 @@ describe('generated write tools', () => {
       expect(await request.json()).toEqual(body);
       return HttpResponse.json({ received: true });
     }));
-    expect(await dispatchTool(name, { confirm: true, body }, client, true)).toEqual({ ok: true, data: { received: true } });
-    expect(await dispatchTool(name, { confirm: true, body: { ...body, [field]: 'member_1' } }, client, true))
+    expect(await dispatchTool(name, { confirm: true, body }, client, true, approve)).toEqual({ ok: true, data: { received: true } });
+    expect(await dispatchTool(name, { confirm: true, body: { ...body, [field]: 'member_1' } }, client, true, approve))
       .toMatchObject({ ok: false, error: expect.stringContaining(field) });
   });
 
@@ -238,10 +243,10 @@ describe('generated write tools', () => {
     const base = { id: 'form-id', confirm: true };
     const fields = { payload: JSON.stringify(formValues) };
     const files = [{ base64: 'aW52b2ljZQ==', filename: 'invoice.pdf', field: 'document' }];
-    expect(await dispatchTool(name, { ...base, body: formValues }, client, true)).toEqual({ ok: true, data: null });
-    expect(await dispatchTool(name, { ...base, fields, files }, client, true)).toEqual({ ok: true, data: null });
-    expect(await dispatchTool(name, { ...base, body: formValues, fields, files }, client, true)).toMatchObject({ ok: false });
-    expect(await dispatchTool(name, base, client, true)).toMatchObject({ ok: false });
+    expect(await dispatchTool(name, { ...base, body: formValues }, client, true, approve)).toEqual({ ok: true, data: null });
+    expect(await dispatchTool(name, { ...base, fields, files }, client, true, approve)).toEqual({ ok: true, data: null });
+    expect(await dispatchTool(name, { ...base, body: formValues, fields, files }, client, true, approve)).toMatchObject({ ok: false });
+    expect(await dispatchTool(name, base, client, true, approve)).toMatchObject({ ok: false });
     expect(mediaTypes).toEqual(['application/json', expect.stringMatching(/^multipart\/form-data; boundary=/)]);
   });
 

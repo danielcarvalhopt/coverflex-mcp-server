@@ -1,37 +1,40 @@
 # Coverflex MCP server
 
-TypeScript [MCP](https://modelcontextprotocol.io) server for the Coverflex employee API (`https://menhir-api.coverflex.com/api`). Read tools are on by default. Write tools stay off until you set `COVERFLEX_ENABLE_WRITES=true`.
+TypeScript [MCP](https://modelcontextprotocol.io) server for the Coverflex employee API (`https://menhir-api.coverflex.com/api`). It enables verified read tools for the configured market by default. Writes require an enabled write group and interactive approval.
 
-Paths come from the Coverflex web bundle inventory in `docs/source/`. `COVERAGE.md` is generated from that inventory. A live pass against a PT employee account returned 58 of 116 read tools. `FINAL_REPORT.md` records what that pass confirmed and which paths stayed unverified.
+Paths come from the Coverflex web bundle inventory in `docs/source/`. `COVERAGE.md` describes the full inventory. A historical test against a PT employee account returned 58 of 116 read endpoints. `FINAL_REPORT.md` records that run, and `docs/tool-verifications.json` records the tools for which the repository has individual evidence.
 
 ## Run
 
-Node.js 20 or newer.
+Use Node 22.12+ or 24 LTS for development. For macOS with production credentials, use the local Docker sandbox in read-only mode.
 
 ```bash
-npm install
-npm test
-npm run build
+npm ci
+docker build -f sandbox/Dockerfile -t coverflex-mcp:local \
+  --build-arg COVERFLEX_BUILD_REVISION="$(git rev-parse HEAD)" .
 ```
+
+In macOS Keychain Access, create a password item named `coverflex-mcp` whose account is your Coverflex email. Use that same email in the MCP configuration. The launcher checks that the image revision matches the clean checkout before reading the password from Keychain. It sends the password over a private stdin prelude before forwarding MCP messages.
 
 ```json
 {
   "mcpServers": {
     "coverflex": {
-      "command": "node",
-      "args": ["/absolute/path/to/dist/index.js"],
+      "command": "/bin/bash",
+      "args": ["/absolute/path/to/sandbox/run-mac.sh"],
       "env": {
-        "COVERFLEX_EMAIL": "you@example.com",
-        "COVERFLEX_PASSWORD": "your-password",
-        "COVERFLEX_TOKEN_FILE": "/absolute/path/.coverflex-tokens.json",
-        "COVERFLEX_ENABLE_WRITES": "false"
+        "COVERFLEX_EMAIL": "you@example.com"
       }
     }
   }
 }
 ```
 
-The token file is written with mode `0600` and is bound to the configured email and API URL. Use a separate token file for each account. Existing files without account information trigger a fresh login.
+The worker runs without privileges or a network interface other than loopback. It connects over a Unix socket to a relay limited to `menhir-api.coverflex.com:443`. TLS is verified by the worker. Neither container publishes a port. The worker's filesystem is read-only apart from its own Docker session volume. Docker logging is disabled for those containers. The Docker daemon and the reviewed application image are trusted. The application enforces read-only requests at the API boundary, so use production credentials only with a reviewed image.
+
+The token file is written with mode `0600` and is bound to the configured email and API URL. The launcher uses a separate Docker volume per account. For development with fixtures, build with `npm run build` and launch `node dist/index.js` or use the automated stdio test.
+
+`COVERFLEX_MARKET` defaults to `PT`. Set `COVERFLEX_ENABLE_EXPERIMENTAL=true` to discover and call tools without recorded verification for that market. Call `coverflex_tool_catalog` with an optional `market` to see each tool's verification date, availability and any disabled reason. OTP and catalog tools are available in every market.
 
 ## First login
 
@@ -49,7 +52,7 @@ Login is `POST /employee/sessions`. A 201 returns `{ "token", "refresh_token" }`
 
 Call `coverflex_submit_otp` with `{ "otp": "123456" }`. It sends immediately: there is no confirm flag and no dry-run. That posts `{ "email", "password", "otp" }` directly. It does not start another login, so it does not send a second SMS. The SMS can arrive late, and the code expires. Each new login request invalidates the previous code, so do not retry the original tool while you are waiting for the SMS. This process sends at most one login that can trigger an SMS. A trusted-device login that returns 201 does not count.
 
-A successful OTP is followed by `POST /employee/sessions/trust-user-agent`. The live 201 body is `{ "token", "refresh_token", "user_agent_token" }`. All three are saved. Later logins send `user_agent_token` and, on a trusted device, return 201 with no SMS.
+In the read-only profile, a successful OTP opens a session and leaves device trust disabled. Where device trust is explicitly enabled, the 201 body of `POST /employee/sessions/trust-user-agent` provides the device token for subsequent logins.
 
 ## Session lifetime
 
@@ -61,7 +64,9 @@ If renew fails, the client logs in with `{email, password, user_agent_token}`. T
 
 ## Errors and query strings
 
-Failed API calls generally include the HTTP status and the parsed body (`status`, `body`, and the same details in `error`). If a request still returns 401 after a successful refresh, the tool returns the endpoint's error.
+Failures include a stable `code` and a local `request_id`. Common codes are `INVALID_INPUT`, `LOGIN_OTP_REQUIRED`, `SESSION_EXPIRED`, `ACCESS_DENIED`, `API_ERROR`, `TIMEOUT`, `NETWORK_ERROR`, and `WRITE_OUTCOME_UNKNOWN`. Tool logs on stderr contain the request ID, tool name, outcome code and duration. They omit arguments, upstream response bodies, credentials and invoice data.
+
+The default HTTP deadline is 15 seconds, including reading the response body. Configure it with `COVERFLEX_REQUEST_TIMEOUT_MS`. The HTTP client rejects redirects. A disconnected or timed-out write, a 408, or a server error can leave its outcome unknown. Check the record before retrying. The error returns the order ID and idempotency key when available. The MCP never automatically repeats uncertain writes.
 
 Login, device trust, and SCA verification return an error status without the upstream body to keep credentials out of tool results.
 
@@ -81,15 +86,15 @@ Read tools are named `coverflex_get_<path>` and call the GET (or still-unconfirm
 
 ## Writes
 
-Set `COVERFLEX_ENABLE_WRITES=true` to register write tools. Without that variable, write tools are absent from `tools/list`.
+The production launcher enforces read-only mode. In simulated validation or an explicitly approved write environment, set `COVERFLEX_ENABLE_WRITES=true` and select the comma-separated groups in `COVERFLEX_WRITE_GROUPS`: `reimbursements`, `finance`, `account`, and `benefits`. An empty selection enables no business writes. Experimental writes also require the experimental flag.
 
 Every write tool has `readOnlyHint: false`. Deletes, cancels, opt-outs, and card lock are marked destructive. Money-moving tools (orders, cashouts, donations, investment top-ups, Apple Store purchases, EWA requests, credit withdrawals, pension contributions, welfare fringe top-up) start their description with a warning.
 
-`confirm` must be `true` or the tool returns a dry-run preview of the method, path, fields, and file names. It does not send the request.
+Omit `confirm` or pass `false` for a dry run. Pass `confirm: true` to request interactive approval. The trusted MCP client must support form elicitation and present the exact request for human review. Approval applies only to that request, including its amount, recipient, and attachments. A different request needs fresh approval. A declined, cancelled, or unsupported approval prevents the write. A new reimbursement asks for approval at both upload and submission. Run writes only through an MCP client whose approval UI you trust.
 
 Bodies marked **derived** are validated with zod from the bundle's request builder. **derived_partial** and **unverified** bodies are passed through as a `body` object and the description says the shape is partial or unverified.
 
-For form submissions, use `body` for JSON without attachments. For multipart submissions, pass the serialized form values in `fields.payload` and the attachments in `files`.
+For form submissions, use `body` for a JSON object without attachments. For multipart submissions, pass the JSON-encoded object in `fields.payload` and the attachments in `files`. Tool input schemas are enforced before network access. Movements and reimbursement list pagination accepts positive integers, with a page size of at most 100.
 
 ## SCA
 
@@ -132,7 +137,7 @@ If Coverflex reports a pending code that the server cannot match to the original
 
 Invoice numbers may include letters, digits, spaces, `-`, `/`, and `.` (`FT-DRY-1`, `FT 2026/123`, `INV-0001`). A character outside that set does not block the dry-run; the preview comes back with a warning. `confirm: true` will not send it.
 
-Pass invoice files as `{ "path": "/path/to/invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. `content_type` may be a short name (`pdf`, `jpeg`, `png`, `heic`, `webp`) or a MIME type (`application/pdf`, `image/jpeg`, …). When it is omitted, the extension is used. `amount_euros` is converted to cents (`10.50` becomes `1050`). The tool checks that the date is not in the future, the amount is positive, and each file exists and is a pdf, jpeg, png, heic, or webp of at most 10MB.
+Pass invoice files as `{ "path": "invoice.pdf" }` or `{ "base64": "...", "filename": "invoice.pdf" }`. Set `COVERFLEX_UPLOAD_DIR` to a dedicated staging directory before using paths. The launcher mounts it read-only and the tool opens only regular files directly inside it. Symlinks and hard links are rejected. The limit is 10 MiB per file and 20 MiB across at most eight attachments, including support files. `content_type` accepts PDF, JPEG, PNG, HEIC and WebP names or MIME types and defaults to the type inferred from the extension.
 
 The order's `product.rules` (`receipt_tax_number` / `receipt_tax_number_type`, for example `"company"` for technology) says whose NIF the invoice must carry. The web form includes `vat_amount` only when `product.vatReimbursementEnabled`. A successful submit leaves the order at `pending_transfer`. Cancel immediately returns `422` `invalid sub status` while the order is still `pending_transfer`. The cancel tool retries only that 422 for about 10 seconds (500ms, then 1s, 2s, and 4s). The same call succeeds once the order is `pending_approval`, and the status becomes `cancelled`. Any other error is returned on the first response.
 
@@ -167,15 +172,26 @@ Helpers that already exist as reads: `GET /employee/reimbursements/reimbursable-
 
 `DELETE /employee/payments/methods/:id` and card lock, unlock, activate, and PIN-SMS request are available. Card lock is marked destructive.
 
-## Tests
+## Validation
 
 ```bash
-npm test
-npm run typecheck
-npm run lint
+npm ci
+npm run validate
 ```
 
-HTTP is mocked with MSW. The suite covers login and refresh, the reimbursement multipart sequence, SCA challenge then OTP then replay, dry-run versus confirm, and a check that every non-GET source row is a tool or an exclusion.
+CI runs the build, lint, unit tests, and stdio smoke test on Node 22 and 24. The Node 24 job also audits the lockfile and runs the Docker isolation test. Docker integration uses a local TLS fixture and checks the file mounts, network policy, certificate verification and startup. The stdio smoke test exercises approval, SCA and the full reimbursement lifecycle against a loopback fixture.
+
+Require `commitlint`, `Validation (Node 22)`, and `Validation (Node 24)` on `master`, including for administrators. The private repository needs a GitHub plan with branch protection before this merge requirement can be enforced.
+
+Build the sandbox image from the clean candidate commit as shown above. Use an interactive terminal with `COVERFLEX_EMAIL` set to an authorized PT account for the production check:
+
+```bash
+npm run validate:final
+```
+
+This runs the automated checks, audit and isolation test before the live stage. Use `npm run validate:live` to rerun just the live stage. The sandbox prompts for the password and OTPs without echo, uses an isolated temporary session, checks login and refresh, and reads balances, movements, and reimbursements. It exercises SCA if Coverflex challenges the read. The reimbursement preview uses a synthetic attachment. Business writes and device trust are blocked. The launcher exports only sanitized outcomes and the Git revision under `validation-reports/`. A check that could not be exercised is reported separately and leaves the run incomplete.
+
+If a session may be compromised, stop the launcher, revoke the affected session through Coverflex or its support channel, and review diagnostics by request ID without copying credentials or attachments. Update the Keychain item if the password changed. After remediation, set `COVERFLEX_SESSION_SLOT` in the MCP configuration to a new label such as `recovery-1` and restart from a reviewed image. A new label opens a fresh read-only session without reusing or deleting the previous account's cached tokens. Keep that label on subsequent launches. Check the order status in Coverflex before retrying any write with an uncertain outcome.
 
 ## Commits
 

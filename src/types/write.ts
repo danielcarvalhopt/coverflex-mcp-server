@@ -1,5 +1,6 @@
 export interface ScaRequiredResult {
   sca_required: true;
+  code: 'SCA_REQUIRED';
   action: string;
   operation_id: string;
   order_id?: string;
@@ -15,6 +16,7 @@ export interface ScaRequiredResult {
 
 export interface NeedsConfirmationResult {
   needs_confirmation: true;
+  code?: 'REIMBURSEMENT_CONFIRMATION_REQUIRED';
   order_id: string;
   status: number;
   errors: unknown;
@@ -23,9 +25,11 @@ export interface NeedsConfirmationResult {
 
 export interface ToolFailure {
   ok: false;
+  code?: string;
   error: string;
   status?: number;
   order_id?: string;
+  idempotency_key?: string;
   body?: unknown;
   otp_required?: boolean;
   otp_channel?: string;

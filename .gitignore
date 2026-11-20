@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-package-lock.json
 pnpm-lock.yaml
 yarn.lock
 
@@ -27,6 +26,7 @@ Thumbs.db
 
 # Test coverage
 coverage/
+validation-reports/
 
 # Logs
 *.log

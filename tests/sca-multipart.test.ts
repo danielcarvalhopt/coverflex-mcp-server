@@ -203,7 +203,11 @@ describe('multipart and SCA', () => {
 
     const recurrence = await dispatchTool('coverflex_post_employee_recurrence_instructions', {
       confirm: false,
-      body: { metadata: { account_number: 'PT50', holder_tax_id: '123' } },
+      body: {
+        product_id: 'product', anchor_day: 3, start_date: '2025-01-01',
+        amount: { amount: 100, currency: 'EUR' },
+        metadata: { account_number: 'PT50', holder_tax_id: '123' },
+      },
     }, client, true) as { dry_run?: boolean; body?: { metadata: { account_number: string; holder_tax_id: string } } };
     expect(recurrence.dry_run).toBe(true);
     expect(recurrence.body?.metadata).toEqual({ account_number: '***', holder_tax_id: '123' });

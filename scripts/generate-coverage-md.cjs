@@ -33,6 +33,8 @@ lines.push('Generated from `docs/source/endpoints_table_2a01.md`, `docs/parsed-e
 lines.push('');
 lines.push('## Reads');
 lines.push('');
+lines.push('These counts describe the inventory. By default the MCP enables only tools with recorded verification for the configured market. The `coverflex_tool_catalog` tool and `docs/tool-verifications.json` document verification status and dates.');
+lines.push('');
 lines.push(`- GET rows parsed: **${reads.total_get_rows}**`);
 lines.push(`- Excluded: **${reads.excluded_count}** (${Object.entries(reads.excluded_by_reason).map(([k, v]) => `${k}: ${v}`).join(', ')})`);
 lines.push(`- Read tools: **${reads.mappable_endpoints}**`);
@@ -54,7 +56,7 @@ lines.push('`coverflex_list_reimbursements` is not a source-table row. It pages 
 lines.push('');
 lines.push('## Writes');
 lines.push('');
-lines.push('Write tools are registered only when `COVERFLEX_ENABLE_WRITES=true`. Every write requires `confirm: true`; otherwise the tool returns a dry-run preview. `coverflex_submit_reimbursement` is an extra high-level tool and is not a separate source row.');
+lines.push('Write tools require `COVERFLEX_ENABLE_WRITES=true` and a group selected in `COVERFLEX_WRITE_GROUPS`. `confirm: true` requests interactive approval; omitting it returns a dry-run preview. `coverflex_submit_reimbursement` is an extra high-level tool and is not a separate source row.');
 lines.push('');
 lines.push('| Method | Path | Tool or exclusion | Body |');
 lines.push('|---|---|---|---|');

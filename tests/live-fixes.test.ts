@@ -111,7 +111,7 @@ describe('live PT fixes', () => {
       HttpResponse.json({ token: 'unexpected-test-token', error: 'upstream detail' }, { status: 403 })));
 
     const result = await dispatchTool('coverflex_submit_otp', { otp: '112233' }, client);
-    expect(result).toEqual({ ok: false, status: 403, body: null, error: 'OTP submission failed with status 403' });
+    expect(result).toEqual({ ok: false, code: 'ACCESS_DENIED', status: 403, body: null, error: 'OTP submission failed with status 403' });
   });
 
   it('includes HTTP status and the parsed error body', async () => {
