@@ -9,16 +9,29 @@ jobs:
   commitlint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm install --ignore-scripts
       - name: Lint pull request commits
         if: github.event_name == 'pull_request'
-        run: npx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+        run: npx commitlint --from "$FROM" --to "$TO" --verbose
       - name: Lint pushed commits
-        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
-        run: npx commitlint --from ${{ github.event.before }} --to ${{ github.event.after }} --verbose
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          # A force-push or a new branch leaves BEFORE outside the new history,
+          # so fall back to the latest commit.
+          if git merge-base --is-ancestor "$BEFORE" "$AFTER" 2>/dev/null; then
+            npx commitlint --from "$BEFORE" --to "$AFTER" --verbose
+          else
+            npx commitlint --last --verbose
+          fi
