@@ -14,7 +14,7 @@ docker build -f sandbox/Dockerfile -t coverflex-mcp:local \
   --build-arg COVERFLEX_BUILD_REVISION="$(git rev-parse HEAD)" .
 ```
 
-In macOS Keychain Access, create a password item named `coverflex-mcp` whose account is your Coverflex email. Use that same email in the MCP configuration. The launcher reads the password from Keychain and sends it over a private stdin prelude, before forwarding MCP messages.
+In macOS Keychain Access, create a password item named `coverflex-mcp` whose account is your Coverflex email. Use that same email in the MCP configuration. The launcher checks that the image revision matches the clean checkout before reading the password from Keychain. It sends the password over a private stdin prelude before forwarding MCP messages.
 
 ```json
 {

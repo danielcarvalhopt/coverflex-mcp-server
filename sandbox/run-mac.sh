@@ -28,14 +28,13 @@ docker_local() { docker --context "$context" "$@"; }
 
 image=${COVERFLEX_IMAGE:-coverflex-mcp:local}
 image_id=$(docker_local image inspect "$image" --format '{{.Id}}')
-if [[ "$mode" == validate ]]; then
-  revision=$(git rev-parse HEAD)
-  candidate=$(docker_local image inspect "$image_id" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
-  if [[ "$candidate" != "$revision" || -n $(git status --porcelain --untracked-files=normal) ]]; then
-    printf 'Build the sandbox image from this clean checkout before validating production.\n' >&2
-    exit 2
-  fi
-else
+revision=$(git rev-parse HEAD)
+candidate=$(docker_local image inspect "$image_id" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+if [[ "$candidate" != "$revision" || -n $(git status --porcelain --untracked-files=normal) ]]; then
+  printf 'Build the sandbox image from this clean checkout before using production credentials.\n' >&2
+  exit 2
+fi
+if [[ "$mode" == stdio ]]; then
   password=$(/usr/bin/security find-generic-password -s coverflex-mcp -a "$COVERFLEX_EMAIL" -w 2>/dev/null) || {
     printf 'Add the coverflex-mcp password for this account in macOS Keychain Access.\n' >&2
     exit 2
