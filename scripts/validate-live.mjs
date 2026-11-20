@@ -1,13 +1,16 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { CoverflexClient } from '../dist/api/client.js';
 import { dispatchTool } from '../dist/write/registry.js';
 import { toolFailure } from '../dist/write/results.js';
 
 const checks = [];
+const root = fileURLToPath(new URL('../', import.meta.url));
 
 async function hiddenInput(label) {
   if (!process.stdin.isTTY) throw new Error('INTERACTIVE_TERMINAL_REQUIRED');
@@ -107,15 +110,17 @@ if (!process.argv.includes('--production-read-only')) {
     process.stderr.write('Coverflex credentials are required. No request was sent.\n');
     process.exitCode = 2;
   } else {
+    const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
     try {
       await validate(email, password);
     } catch {
       record('runner', false, 'VALIDATION_FAILED');
     }
     const time = new Date().toISOString();
-    const path = join('validation-reports', `PT-${time.replace(/[:.]/g, '-')}.json`);
-    await mkdir('validation-reports', { recursive: true, mode: 0o700 });
-    await writeFile(path, JSON.stringify({ market: 'PT', environment: 'production-read-only', time, checks }, null, 2) + '\n', {
+    const dir = join(root, 'validation-reports');
+    const path = join(dir, `PT-${time.replace(/[:.]/g, '-')}.json`);
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    await writeFile(path, JSON.stringify({ market: 'PT', environment: 'production-read-only', revision, time, checks }, null, 2) + '\n', {
       flag: 'wx', mode: 0o600,
     });
     process.stdout.write(`Report: ${path}\n`);

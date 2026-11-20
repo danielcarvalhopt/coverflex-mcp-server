@@ -123,6 +123,20 @@ describe('tool policy and write outcomes', () => {
     expect(put).toHaveBeenCalledTimes(2);
   });
 
+  it('never follows a redirect for an approved write', async () => {
+    const send = vi.fn(() => HttpResponse.json({ sent: true }));
+    server.use(
+      http.post(`${api}/employee/orders/donations`, () =>
+        new HttpResponse(null, { status: 307, headers: { Location: `${api}/relocated` } })),
+      http.post(`${api}/relocated`, send),
+    );
+    expect(await dispatchTool('coverflex_post_employee_orders_donations', {
+      confirm: true, body: { amount: 100, establishment_id: 'fixture' },
+    }, client, true, { ...approval, policy: financePolicy }))
+      .toMatchObject({ ok: false, code: 'WRITE_OUTCOME_UNKNOWN' });
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('asks for fresh approval when financial request details change', async () => {
     const send = vi.fn(() => HttpResponse.json({ sent: true }));
     server.use(http.post(`${api}/employee/orders/donations`, send));

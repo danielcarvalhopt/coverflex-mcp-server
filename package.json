@@ -23,6 +23,7 @@
     "test:watch": "vitest",
     "test:stdio": "node scripts/smoke-stdio.mjs",
     "validate": "npm run build && npm run lint && npm test && npm run test:stdio",
+    "validate:final": "npm run validate && npm run validate:live -- --production-read-only",
     "validate:live": "node scripts/validate-live.mjs",
     "prepare": "husky && npm run build"
   },

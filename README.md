@@ -64,7 +64,7 @@ If renew fails, the client logs in with `{email, password, user_agent_token}`. T
 
 Failures include a stable `code` and a local `request_id`. Common codes are `INVALID_INPUT`, `LOGIN_OTP_REQUIRED`, `SESSION_EXPIRED`, `ACCESS_DENIED`, `API_ERROR`, `TIMEOUT`, `NETWORK_ERROR`, and `WRITE_OUTCOME_UNKNOWN`. Tool logs on stderr contain the request ID, tool name, outcome code and duration. They omit arguments, upstream response bodies, credentials and invoice data.
 
-The default HTTP deadline is 15 seconds, including reading the response body. Configure it with `COVERFLEX_REQUEST_TIMEOUT_MS`. A disconnected or timed-out write, a 408, or a server error can leave its outcome unknown. Check the record before retrying. The error returns the order ID and idempotency key when available. The MCP never automatically repeats uncertain writes.
+The default HTTP deadline is 15 seconds, including reading the response body. Configure it with `COVERFLEX_REQUEST_TIMEOUT_MS`. The HTTP client rejects redirects. A disconnected or timed-out write, a 408, or a server error can leave its outcome unknown. Check the record before retrying. The error returns the order ID and idempotency key when available. The MCP never automatically repeats uncertain writes.
 
 Login, device trust, and SCA verification return an error status without the upstream body to keep credentials out of tool results.
 
@@ -184,10 +184,10 @@ When branch protection is available, require `commitlint`, `Validation (Node 20)
 Use an interactive terminal and an authorized PT account for the production check:
 
 ```bash
-npm run validate:live -- --production-read-only
+npm run validate:final
 ```
 
-The runner prompts for credentials and OTPs without echo. It uses a temporary session, checks login and refresh, and reads balances, movements, and reimbursement summaries. It exercises SCA if Coverflex challenges the read. Reimbursement validation in production is a dry run with a synthetic attachment. The runner blocks business writes and device trust and saves only sanitized outcomes under `validation-reports/`. A check that could not be exercised is reported separately and leaves the run incomplete.
+This runs the automated checks before starting the live stage. Use `npm run validate:live -- --production-read-only` to rerun just the live stage. The runner prompts for credentials and OTPs without echo. It uses a temporary session, checks login and refresh, and reads balances, movements, and reimbursement summaries. It exercises SCA if Coverflex challenges the read. Reimbursement validation in production is a dry run with a synthetic attachment. The runner blocks business writes and device trust and saves only sanitized outcomes and the Git revision under `validation-reports/`. A check that could not be exercised is reported separately and leaves the run incomplete.
 
 ## Commits
 

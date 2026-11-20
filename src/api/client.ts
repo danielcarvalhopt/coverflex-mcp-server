@@ -638,7 +638,8 @@ export class CoverflexClient {
     let response: Response;
     let data: unknown;
     try {
-      response = await fetch(url, { ...init, signal });
+      // A redirect can resend an approved request or its credentials to another URL.
+      response = await fetch(url, { ...init, signal, redirect: 'error' });
       data = await this.readBody(response);
     } catch {
       throw new CoverflexTransportError(
